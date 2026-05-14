@@ -29,3 +29,7 @@ data/sessions/*.csv
 
 # Logs
 *.log
+
+tests
+CONVENTIONS.md
+SESSION_LOG.md
