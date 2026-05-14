@@ -33,5 +33,3 @@ data/sessions/*.csv
 tests
 CONVENTIONS.md
 SESSION_LOG.md
-
-main.py
