@@ -587,3 +587,154 @@ Give them these bonus tasks (still non-critical):
 - Create a `tests/test_ear.py` that tests EAR calculation with known landmark positions
 - Write a `CONTRIBUTING.md` with code style guidelines
 - Create a video script for a 2-minute project demo recording
+
+
+---
+
+## Phase-Aligned Task Assignment Timeline
+
+This is EXACTLY when to hand each task to your teammates, mapped to YOUR progress through the phases. Don't give them everything at once — they'll get confused. Drip-feed tasks as you reach each phase.
+
+---
+
+### When You Start Phase 1 (Foundation)
+
+**Immediately assign to Member 2:**
+| Task | What to tell them |
+|------|-------------------|
+| `config.py` | "Here's the exact code — type it into a file called config.py in the project root. Change nothing. Test it with the one-liner I gave you." |
+
+**Member 3:** Nothing yet. Tell them "I'll have work for you in a few days."
+
+**Why this timing:** You need config.py to import from on day 1. It's a dictionary — they can't mess it up.
+
+---
+
+### When You Finish Phase 1 (Face detection working)
+
+**Assign to Member 2:**
+| Task | What to tell them |
+|------|-------------------|
+| `README.md` | "The project structure exists now. Write the README using the template I gave you. Here's the folder structure to include: [send them the tree output]." |
+
+**Member 3:** Still nothing. They need the CSV format which doesn't exist until Phase 4.
+
+**Why this timing:** README makes sense now because the project structure is real. They can see the folders.
+
+---
+
+### When You Start Phase 4 (Data & Reports)
+
+**This is the key moment for Member 3.**
+
+**Assign to Member 3:**
+| Task | What to tell them |
+|------|-------------------|
+| `tests/demo_scenarios.py` | "Here's the exact code. Put it in tests/demo_scenarios.py. Run it with `python tests/demo_scenarios.py`. It should create 4 CSV files in data/sessions/. Send me a screenshot when it works." |
+| `tests/sample_events.py` | "Same thing — here's the code, put it in tests/sample_events.py, run it, send screenshot." |
+
+**Why this timing:** You've just written session_manager.py with the CSV column format. Their fake data generator matches YOUR columns exactly. If you gave it earlier, the columns might change and their code would be wrong.
+
+---
+
+### When You Start Phase 5 (Dashboard)
+
+**Assign to Member 2:**
+| Task | What to tell them |
+|------|-------------------|
+| `visualization/dashboard_style.py` | "Here's the styling file. Put it in visualization/dashboard_style.py. I'll import it into the dashboard." |
+
+**Why this timing:** The dashboard exists now. They can see what it looks like and understand why colors/styling matter.
+
+---
+
+### When You Start Phase 6 (Final phase)
+
+**Assign to Member 3:**
+| Task | What to tell them |
+|------|-------------------|
+| `docs/presentation_outline.md` | "Write the presentation outline. Here are the 14 slides we need. Use the PROJECT_DECISIONS.md for content — just reorganize it into slide format." |
+
+**Member 2:** Ask them to review README.md and add any missing info now that the project is nearly complete.
+
+**Why this timing:** The project is almost done. They can describe the full system accurately.
+
+---
+
+### Summary: Phase → Task Assignment Map
+
+```
+YOUR PROGRESS              MEMBER 2 GETS              MEMBER 3 GETS
+─────────────────────────────────────────────────────────────────────
+Phase 1 START        →     config.py                   (nothing)
+Phase 1 END          →     README.md                   (nothing)
+Phase 2              →     (working on README)         (nothing)
+Phase 3              →     (should be done by now)     (nothing)
+Phase 4 START        →     —                           demo_scenarios.py
+                                                       sample_events.py
+Phase 5 START        →     dashboard_style.py          (should be done)
+Phase 6 START        →     README review/update        presentation_outline.md
+SUBMISSION           →     ALL DONE                    ALL DONE
+```
+
+---
+
+### What To Do If They're Late
+
+| Situation | Your action | Time cost to you |
+|-----------|-------------|-----------------|
+| Member 2 hasn't done config.py | Copy-paste it yourself from TEAM_TASKS.md | 2 minutes |
+| Member 2 hasn't done README | Write a minimal 20-line README | 10 minutes |
+| Member 2 hasn't done dashboard_style.py | Use default Streamlit colors | 0 minutes |
+| Member 3 hasn't done demo_scenarios.py | Run a 2-min real session for test data | 3 minutes |
+| Member 3 hasn't done sample_events.py | Type 5 rows into a CSV manually | 2 minutes |
+| Member 3 hasn't done presentation outline | Write bullet points yourself | 15 minutes |
+
+**Worst case total if BOTH do nothing:** ~32 minutes of extra work for you. The project still works perfectly.
+
+---
+
+### How To Hand Off Tasks (Copy-Paste Messages)
+
+#### Message to Member 2 (Day 1):
+```
+Hey, here's your first task for Engade.
+
+Create a file called config.py in the project root folder.
+Copy this code exactly:
+
+[paste the config.py code from TEAM_TASKS.md]
+
+Test it by running this in terminal:
+python -c "from config import CONFIG; print(CONFIG['EAR_THRESHOLD'])"
+
+It should print 0.2. Send me a screenshot when done.
+That's it for now — I'll have more for you in a few days.
+```
+
+#### Message to Member 3 (When you reach Phase 4):
+```
+Hey, ready for your task.
+
+1. Create a folder: tests/
+2. Create a file inside it: tests/demo_scenarios.py
+3. Copy this code exactly:
+
+[paste the demo_scenarios.py code from TEAM_TASKS.md]
+
+4. Run it: python tests/demo_scenarios.py
+5. Check that 4 CSV files appeared in data/sessions/
+6. Send me a screenshot of the terminal output + the files.
+
+That's it. Don't change anything in the code.
+```
+
+---
+
+### Golden Rule
+
+**Never give them a task that requires understanding the system.** Every task they get is:
+- "Here's the code, put it in this file, run this command, send screenshot"
+- OR "Write text about X using this reference document"
+
+They don't need to understand MediaPipe, OpenCV, EAR, or head pose. They just need to follow instructions.
