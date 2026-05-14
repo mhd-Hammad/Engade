@@ -140,3 +140,139 @@ def calculate_head_pose(landmarks, frame_shape):
     roll = euler_angles[2][0]   # Tilt
 
     return yaw, pitch, roll
+
+
+class AttentionAnalyzer:
+    """Classifies attention state per face using temporal tracking and grace periods."""
+
+    # State constants
+    ATTENTIVE = "attentive"
+    HIGHLY_ENGAGED = "highly_engaged"
+    BRIEFLY_DISTRACTED = "briefly_distracted"
+    DISTRACTED = "distracted"
+    LOOKING_DOWN = "looking_down"
+    DROWSY = "drowsy"
+
+    def __init__(self):
+        """Initialize per-face tracking storage."""
+        # Dict of face_id → tracking data
+        self._faces = {}
+
+    def classify(self, ear, yaw, pitch, face_id):
+        """
+        Classify attention state for a face based on EAR, yaw, pitch and duration.
+
+        Args:
+            ear: Eye Aspect Ratio (float).
+            yaw: Head yaw angle in degrees (float).
+            pitch: Head pitch angle in degrees (float).
+            face_id: Unique identifier for this face (int).
+
+        Returns:
+            Dict with:
+                "state": state string
+                "duration": seconds in current raw condition (float)
+        """
+        import time
+        now = time.time()
+
+        # Get or create tracking data for this face
+        if face_id not in self._faces:
+            self._faces[face_id] = {
+                "condition": None,
+                "condition_start": now,
+                "state": self.ATTENTIVE,
+                "state_start": now,
+            }
+
+        face = self._faces[face_id]
+
+        # Determine raw condition from current measurements
+        raw_condition = self._get_raw_condition(ear, yaw, pitch)
+
+        # If condition changed, reset timer
+        if raw_condition != face["condition"]:
+            face["condition"] = raw_condition
+            face["condition_start"] = now
+
+        # Duration in current condition
+        duration = now - face["condition_start"]
+
+        # Apply grace periods to determine actual state
+        state = self._apply_grace_periods(raw_condition, duration, face)
+
+        # Update state tracking
+        if state != face["state"]:
+            face["state"] = state
+            face["state_start"] = now
+
+        state_duration = now - face["state_start"]
+
+        return {
+            "state": state,
+            "duration": state_duration,
+        }
+
+    def _get_raw_condition(self, ear, yaw, pitch):
+        """Determine raw condition from measurements (no grace periods yet)."""
+        # Check drowsy first (eyes closed)
+        if ear < CONFIG["EAR_THRESHOLD"]:
+            return "eyes_closed"
+
+        # Check looking away (head turned)
+        if abs(yaw) > CONFIG["YAW_THRESHOLD"]:
+            return "looking_away"
+
+        # Check looking down
+        if pitch < CONFIG["PITCH_DOWN_THRESHOLD"]:
+            return "looking_down"
+
+        # Default: facing forward, eyes open
+        return "forward"
+
+    def _apply_grace_periods(self, raw_condition, duration, face):
+        """Apply time-based grace periods to convert raw condition to state."""
+
+        if raw_condition == "forward":
+            # Check if attentive long enough for "highly engaged"
+            if duration >= CONFIG["HIGHLY_ENGAGED_TIME"]:
+                return self.HIGHLY_ENGAGED
+            return self.ATTENTIVE
+
+        elif raw_condition == "eyes_closed":
+            # Blink grace: ignore if < BLINK_DURATION_MAX
+            if duration < CONFIG["BLINK_DURATION_MAX"]:
+                return face["state"]  # Keep previous state (it's just a blink)
+            # Drowsy: eyes closed for > DROWSY_DURATION
+            if duration >= CONFIG["DROWSY_DURATION"]:
+                return self.DROWSY
+            # Between blink and drowsy threshold — keep previous state
+            return face["state"]
+
+        elif raw_condition == "looking_away":
+            # Grace period: ignore brief looks away
+            if duration < CONFIG["DISTRACTION_GRACE"]:
+                return face["state"]  # Keep previous state
+            # Briefly distracted: 3-8 seconds
+            if duration < CONFIG["FULL_DISTRACTION_TIME"]:
+                return self.BRIEFLY_DISTRACTED
+            # Fully distracted: > 8 seconds
+            return self.DISTRACTED
+
+        elif raw_condition == "looking_down":
+            # Grace period for brief down-looks
+            if duration < CONFIG["NOTE_TAKING_GRACE"]:
+                return face["state"]  # Keep previous state
+            # Looking down (will be refined in Phase 3 with note-taking detection)
+            return self.LOOKING_DOWN
+
+        return self.ATTENTIVE
+
+    def reset_face(self, face_id):
+        """Remove tracking data for a face that disappeared."""
+        if face_id in self._faces:
+            del self._faces[face_id]
+
+    def get_active_face_ids(self):
+        """Return list of currently tracked face IDs."""
+        return list(self._faces.keys())
