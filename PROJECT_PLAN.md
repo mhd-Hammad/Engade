@@ -494,7 +494,6 @@ Each merge = a working version on main. Teacher can check any commit and it runs
 
 | Extension | What It Adds | Depends On |
 |-----------|-------------|-----------|
-| Iris/Gaze tracking refinement | Reduces false positives — detects "head turned but eyes still on screen" | Phase 2 complete |
 | DeepFace emotion layer | "Interested" + "Confused" states | Phase 2 complete |
 | Session comparison | "Monday vs Friday" analysis | Phase 4 complete |
 | PDF export | Professional document output | Phase 4 complete |
