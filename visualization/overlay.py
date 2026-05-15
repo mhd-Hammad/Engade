@@ -12,6 +12,8 @@ STATE_COLORS = {
     "briefly_distracted": (0, 165, 255), # Orange
     "distracted": (0, 0, 255),          # Red
     "looking_down": (0, 255, 255),      # Yellow
+    "looking_down_notes": (0, 200, 200), # Dark yellow (notes — good)
+    "looking_down_extended": (0, 100, 255), # Dark orange (extended — bad)
     "drowsy": (128, 0, 128),            # Purple
     "yawning": (128, 128, 0),           # Teal
 }
