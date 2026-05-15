@@ -27,46 +27,45 @@ class OverlayRenderer:
         self._prev_time = time.time()
         self._fps = 0.0
 
-    def draw(self, frame, faces_data, engagement_score=0.0):
+    def draw(self, frame, faces_data, engagement_score=0.0, collective_state=None):
         """
         Draw full overlay on frame.
 
         Args:
             frame: BGR image (numpy array) to draw on.
-            faces_data: List of dicts, one per face:
-                {
-                    "landmarks": landmark list,
-                    "ear": float,
-                    "yaw": float,
-                    "pitch": float,
-                    "roll": float,
-                    "state": state string,
-                    "duration": float (seconds in state),
-                }
+            faces_data: List of dicts, one per face.
             engagement_score: Float (0-100), overall class engagement.
+            collective_state: String or None — "class_reaction" or "external_interruption"
 
         Returns:
             Frame with overlay drawn.
         """
         h, w = frame.shape[:2]
 
+        # Draw collective event banner if active
+        if collective_state:
+            self._draw_collective_banner(frame, collective_state, h, w)
+
         # Draw each face
         for face in faces_data:
-            self._draw_face(frame, face, h, w)
+            self._draw_face(frame, face, h, w, collective_state)
 
         # Draw engagement bar at bottom
         self._draw_engagement_bar(frame, engagement_score, len(faces_data), h, w)
 
         return frame
 
-    def _draw_face(self, frame, face_data, frame_h, frame_w):
+    def _draw_face(self, frame, face_data, frame_h, frame_w, collective_state=None):
         """Draw colored bounding box and state label for a single face."""
         landmarks = face_data["landmarks"]
         state = face_data.get("state", "attentive")
         duration = face_data.get("duration", 0.0)
 
-        # Get color for this state
-        color = STATE_COLORS.get(state, (255, 255, 255))
+        # Use blue boxes during collective events
+        if collective_state:
+            color = (255, 150, 0)  # Blue
+        else:
+            color = STATE_COLORS.get(state, (255, 255, 255))
 
         # Calculate bounding box from landmarks
         x_coords = [lm.x * frame_w for lm in landmarks]
@@ -87,6 +86,22 @@ class OverlayRenderer:
 
         cv2.putText(frame, label, (x_min, y_max + 22),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.55, color, 2)
+
+    def _draw_collective_banner(self, frame, collective_state, frame_h, frame_w):
+        """Draw a banner at top for collective events."""
+        if collective_state == "class_reaction":
+            text = "CLASS REACTION DETECTED"
+            color = (255, 150, 0)  # Blue
+        elif collective_state == "external_interruption":
+            text = "EXTERNAL INTERRUPTION - SCORING PAUSED"
+            color = (0, 100, 255)  # Dark orange
+        else:
+            return
+
+        # Banner background
+        cv2.rectangle(frame, (0, 0), (frame_w, 35), color, -1)
+        cv2.putText(frame, text, (10, 25),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
 
     def _draw_engagement_bar(self, frame, score, face_count, frame_h, frame_w):
         """Draw engagement percentage bar and stats at bottom."""
