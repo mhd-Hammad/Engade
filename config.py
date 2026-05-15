@@ -13,8 +13,8 @@ CONFIG = {
     "PITCH_DOWN_THRESHOLD": -15,       # Degrees — below this = looking down
 
     # Grace Periods (seconds)
-    "DISTRACTION_GRACE": 3,            # Brief look-away ignored
-    "FULL_DISTRACTION_TIME": 8,        # After this = definitely distracted
+    "DISTRACTION_GRACE": 2,            # Brief look-away ignored (was 3, reduced for realism)
+    "FULL_DISTRACTION_TIME": 5,        # After this = definitely distracted (was 8)
     "DROWSY_DURATION": 3,              # Eyes closed this long = drowsy
     "NOTE_TAKING_GRACE": 10,           # Brief down-look = probably notes
     "EXTENDED_DOWN_TIME": 30,          # Too long down = not notes
