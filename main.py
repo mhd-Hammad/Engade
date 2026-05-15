@@ -15,6 +15,8 @@ from core.attention_analyzer import calculate_ear, calculate_head_pose, calculat
 from core.engagement_scorer import EngagementScorer
 from features.note_taking_detector import NoteTakingDetector
 from features.collective_detection import CollectiveDetector
+from features.break_detector import BreakDetector
+from features.position_tracker import PositionTracker
 from visualization.overlay import OverlayRenderer
 from config import CONFIG
 
@@ -39,11 +41,13 @@ def main():
     print("[2/4] Loading face detection model...")
     detector = FaceDetector()
 
-    print("[3/4] Initializing attention analyzer...")
+    print("[3/4] Initializing analyzers...")
     analyzer = AttentionAnalyzer()
     scorer = EngagementScorer()
     note_detector = NoteTakingDetector()
     collective_detector = CollectiveDetector()
+    break_detector = BreakDetector()
+    position_tracker = PositionTracker()
 
     print("[4/4] Initializing overlay...")
     overlay = OverlayRenderer()
@@ -65,6 +69,8 @@ def main():
             if frame is None:
                 continue
 
+            h, w = frame.shape[:2]
+
             # Detect faces
             faces = detector.detect(frame)
 
@@ -81,15 +87,12 @@ def main():
                 result = analyzer.classify(ear, yaw, pitch, face_id=i, mar=mar)
                 state = result["state"]
 
-                # Refine "looking_down" with note-taking pattern detection
-                if state == "looking_down":
-                    is_down = pitch < CONFIG["PITCH_DOWN_THRESHOLD"]
-                    note_result = note_detector.update(i, is_down)
-                    if note_result:
-                        state = note_result
-                else:
-                    # Update note detector even when not looking down (tracks transitions)
-                    is_down = pitch < CONFIG["PITCH_DOWN_THRESHOLD"]
+                # Refine "looking_down" with note-taking pattern
+                is_down = pitch < CONFIG["PITCH_DOWN_THRESHOLD"]
+                note_result = note_detector.update(i, is_down)
+                if state == "looking_down" and note_result:
+                    state = note_result
+                elif state != "looking_down":
                     note_detector.update(i, is_down)
 
                 faces_data.append({
@@ -104,22 +107,40 @@ def main():
                 })
                 states_list.append(state)
 
-            # Calculate engagement score
+            # Collective detection
             collective_state = collective_detector.check(faces_data)
 
-            # If collective event active, don't penalize engagement
-            if collective_state == "class_reaction":
+            # Break detection
+            current_engagement = scorer._get_smoothed()
+            break_status = break_detector.update(len(faces), current_engagement)
+
+            # Calculate engagement (with collective/break overrides)
+            if break_detector.is_on_break:
+                engagement = current_engagement
+            elif collective_state == "class_reaction":
                 engagement = scorer.calculate(["attentive"] * len(states_list))
             elif collective_state == "external_interruption":
-                # Pause scoring — use last known score
                 engagement = scorer._get_smoothed()
             else:
                 engagement = scorer.calculate(states_list)
 
-            # Draw overlay
-            overlay.draw(frame, faces_data, engagement, collective_state)
+            # Position tracking
+            positions = position_tracker.assign_positions(faces_data, w)
 
             # Display
+            if break_detector.is_on_break:
+                cv2.rectangle(frame, (0, 0), (w, h), (80, 80, 80), -1)
+                cv2.putText(frame, "BREAK MODE", (w // 2 - 120, h // 2 - 20),
+                            cv2.FONT_HERSHEY_SIMPLEX, 1.5, (0, 200, 255), 3)
+                cv2.putText(frame, f"Duration: {break_detector.break_duration:.0f}s",
+                            (w // 2 - 80, h // 2 + 30),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (200, 200, 200), 2)
+                cv2.putText(frame, "Scoring paused. Waiting for faces...",
+                            (w // 2 - 160, h // 2 + 60),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (150, 150, 150), 1)
+            else:
+                overlay.draw(frame, faces_data, engagement, collective_state)
+
             cv2.imshow("Engade", frame)
 
             # Handle quit
@@ -131,6 +152,7 @@ def main():
 
     # Clean exit
     print("\n--- SESSION ENDED ---")
+    print(f"Total break time: {break_detector.total_break_time:.0f}s")
     camera.release()
     detector.release()
     cv2.destroyAllWindows()
