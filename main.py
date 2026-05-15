@@ -14,6 +14,7 @@ from core.face_detector import FaceDetector
 from core.attention_analyzer import calculate_ear, calculate_head_pose, calculate_mar, AttentionAnalyzer
 from core.engagement_scorer import EngagementScorer
 from features.note_taking_detector import NoteTakingDetector
+from features.collective_detection import CollectiveDetector
 from visualization.overlay import OverlayRenderer
 from config import CONFIG
 
@@ -42,6 +43,7 @@ def main():
     analyzer = AttentionAnalyzer()
     scorer = EngagementScorer()
     note_detector = NoteTakingDetector()
+    collective_detector = CollectiveDetector()
 
     print("[4/4] Initializing overlay...")
     overlay = OverlayRenderer()
@@ -96,16 +98,26 @@ def main():
                     "yaw": yaw,
                     "pitch": pitch,
                     "roll": roll,
+                    "mar": mar,
                     "state": state,
                     "duration": result["duration"],
                 })
                 states_list.append(state)
 
             # Calculate engagement score
-            engagement = scorer.calculate(states_list)
+            collective_state = collective_detector.check(faces_data)
+
+            # If collective event active, don't penalize engagement
+            if collective_state == "class_reaction":
+                engagement = scorer.calculate(["attentive"] * len(states_list))
+            elif collective_state == "external_interruption":
+                # Pause scoring — use last known score
+                engagement = scorer._get_smoothed()
+            else:
+                engagement = scorer.calculate(states_list)
 
             # Draw overlay
-            overlay.draw(frame, faces_data, engagement)
+            overlay.draw(frame, faces_data, engagement, collective_state)
 
             # Display
             cv2.imshow("Engade", frame)
