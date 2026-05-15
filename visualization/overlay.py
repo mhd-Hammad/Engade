@@ -1,21 +1,33 @@
-"""Overlay module — draws bounding boxes, labels, and stats on video frames."""
+"""Overlay module — draws colored boxes, state labels, engagement bar on frames."""
 
 import time
 
 import cv2
 
 
+# State → color mapping (BGR format for OpenCV)
+STATE_COLORS = {
+    "attentive": (0, 255, 0),           # Green
+    "highly_engaged": (0, 200, 0),      # Dark green
+    "briefly_distracted": (0, 165, 255), # Orange
+    "distracted": (0, 0, 255),          # Red
+    "looking_down": (0, 255, 255),      # Yellow
+    "drowsy": (128, 0, 128),            # Purple
+    "yawning": (128, 128, 0),           # Teal
+}
+
+
 class OverlayRenderer:
-    """Draws face boxes, EAR/pose values, face count, and FPS on frames."""
+    """Draws colored face boxes, state labels, engagement bar, and FPS on frames."""
 
     def __init__(self):
         """Initialize FPS tracking."""
         self._prev_time = time.time()
         self._fps = 0.0
 
-    def draw(self, frame, faces_data):
+    def draw(self, frame, faces_data, engagement_score=0.0):
         """
-        Draw overlay on frame with all face info and stats.
+        Draw full overlay on frame.
 
         Args:
             frame: BGR image (numpy array) to draw on.
@@ -26,11 +38,13 @@ class OverlayRenderer:
                     "yaw": float,
                     "pitch": float,
                     "roll": float,
-                    "bbox": (x, y, w, h) or None
+                    "state": state string,
+                    "duration": float (seconds in state),
                 }
+            engagement_score: Float (0-100), overall class engagement.
 
         Returns:
-            Frame with overlay drawn (modifies in place and returns).
+            Frame with overlay drawn.
         """
         h, w = frame.shape[:2]
 
@@ -38,49 +52,42 @@ class OverlayRenderer:
         for face in faces_data:
             self._draw_face(frame, face, h, w)
 
-        # Draw stats bar at bottom
-        self._draw_stats(frame, len(faces_data), h, w)
+        # Draw engagement bar at bottom
+        self._draw_engagement_bar(frame, engagement_score, len(faces_data), h, w)
 
         return frame
 
     def _draw_face(self, frame, face_data, frame_h, frame_w):
-        """Draw bounding box and values for a single face."""
+        """Draw colored bounding box and state label for a single face."""
         landmarks = face_data["landmarks"]
-        ear = face_data["ear"]
-        yaw = face_data["yaw"]
-        pitch = face_data["pitch"]
+        state = face_data.get("state", "attentive")
+        duration = face_data.get("duration", 0.0)
+
+        # Get color for this state
+        color = STATE_COLORS.get(state, (255, 255, 255))
 
         # Calculate bounding box from landmarks
         x_coords = [lm.x * frame_w for lm in landmarks]
         y_coords = [lm.y * frame_h for lm in landmarks]
 
-        x_min = int(min(x_coords)) - 10
-        y_min = int(min(y_coords)) - 10
-        x_max = int(max(x_coords)) + 10
-        y_max = int(max(y_coords)) + 10
+        x_min = max(0, int(min(x_coords)) - 10)
+        y_min = max(0, int(min(y_coords)) - 10)
+        x_max = min(frame_w, int(max(x_coords)) + 10)
+        y_max = min(frame_h, int(max(y_coords)) + 10)
 
-        # Clamp to frame bounds
-        x_min = max(0, x_min)
-        y_min = max(0, y_min)
-        x_max = min(frame_w, x_max)
-        y_max = min(frame_h, y_max)
-
-        # Draw green rectangle
-        color = (0, 255, 0)
+        # Draw colored rectangle
         cv2.rectangle(frame, (x_min, y_min), (x_max, y_max), color, 2)
 
-        # Display EAR value
-        cv2.putText(frame, f"EAR: {ear:.2f}", (x_min, y_max + 20),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+        # State label with duration
+        label = state.upper().replace("_", " ")
+        if duration >= 1.0:
+            label += f" ({duration:.0f} sec)"
 
-        # Display yaw and pitch
-        cv2.putText(frame, f"Yaw: {yaw:.0f} deg", (x_min, y_max + 40),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
-        cv2.putText(frame, f"Pitch: {pitch:.0f} deg", (x_min, y_max + 60),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+        cv2.putText(frame, label, (x_min, y_max + 22),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.55, color, 2)
 
-    def _draw_stats(self, frame, face_count, frame_h, frame_w):
-        """Draw face count and FPS at bottom of frame."""
+    def _draw_engagement_bar(self, frame, score, face_count, frame_h, frame_w):
+        """Draw engagement percentage bar and stats at bottom."""
         # Calculate FPS
         current_time = time.time()
         elapsed = current_time - self._prev_time
@@ -88,7 +95,40 @@ class OverlayRenderer:
             self._fps = 1.0 / elapsed
         self._prev_time = current_time
 
-        # Stats text at bottom-left
+        # Background bar
+        bar_y = frame_h - 45
+        cv2.rectangle(frame, (0, bar_y), (frame_w, frame_h), (30, 30, 30), -1)
+
+        # Engagement fill bar
+        bar_start_x = 160
+        bar_end_x = frame_w - 150
+        bar_width = bar_end_x - bar_start_x
+        fill_width = int((score / 100.0) * bar_width)
+
+        # Bar color based on score
+        if score >= 70:
+            bar_color = (0, 200, 0)     # Green
+        elif score >= 40:
+            bar_color = (0, 165, 255)   # Orange
+        else:
+            bar_color = (0, 0, 200)     # Red
+
+        # Draw bar background
+        cv2.rectangle(frame, (bar_start_x, bar_y + 12),
+                      (bar_end_x, bar_y + 32), (60, 60, 60), -1)
+        # Draw bar fill
+        cv2.rectangle(frame, (bar_start_x, bar_y + 12),
+                      (bar_start_x + fill_width, bar_y + 32), bar_color, -1)
+
+        # Dot indicators (●○)
+        dots_filled = int(score / 10)
+        dots_str = "●" * dots_filled + "○" * (10 - dots_filled)
+
+        # Text: "ENGAGEMENT: 72%"
+        cv2.putText(frame, f"ENGAGEMENT: {score:.0f}%", (10, bar_y + 28),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+
+        # Right side: "Faces: X | FPS: XX"
         stats_text = f"Faces: {face_count} | FPS: {self._fps:.0f}"
-        cv2.putText(frame, stats_text, (10, frame_h - 15),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+        cv2.putText(frame, stats_text, (bar_end_x + 10, bar_y + 28),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.45, (200, 200, 200), 1)

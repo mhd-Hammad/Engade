@@ -15,6 +15,13 @@ RIGHT_EYE = [362, 385, 387, 263, 373, 380]
 # Nose tip, Chin, Left eye corner, Right eye corner, Left mouth, Right mouth
 POSE_LANDMARKS = [1, 152, 33, 263, 61, 291]
 
+# Lip landmarks for Mouth Aspect Ratio (yawning detection)
+# Upper lip top, Lower lip bottom, Left mouth corner, Right mouth corner
+UPPER_LIP = 13
+LOWER_LIP = 14
+LEFT_MOUTH = 78
+RIGHT_MOUTH = 308
+
 # 3D model points for a generic face (approximate real-world coordinates in mm)
 # These correspond to the 6 POSE_LANDMARKS above
 _3D_FACE_MODEL = np.array([
@@ -142,6 +149,35 @@ def calculate_head_pose(landmarks, frame_shape):
     return yaw, pitch, roll
 
 
+def calculate_mar(landmarks):
+    """
+    Calculate Mouth Aspect Ratio (MAR) for yawning detection.
+
+    MAR = vertical_distance / horizontal_distance
+
+    Args:
+        landmarks: List of 478 face landmarks from MediaPipe.
+
+    Returns:
+        Float — MAR value. ~0.1-0.3 normal, >0.6 when yawning/mouth wide open.
+    """
+    upper = landmarks[UPPER_LIP]
+    lower = landmarks[LOWER_LIP]
+    left = landmarks[LEFT_MOUTH]
+    right = landmarks[RIGHT_MOUTH]
+
+    # Vertical distance (mouth opening)
+    vertical = _euclidean_distance(upper, lower)
+
+    # Horizontal distance (mouth width)
+    horizontal = _euclidean_distance(left, right)
+
+    if horizontal == 0:
+        return 0.0
+
+    return vertical / horizontal
+
+
 class AttentionAnalyzer:
     """Classifies attention state per face using temporal tracking and grace periods."""
 
@@ -152,21 +188,23 @@ class AttentionAnalyzer:
     DISTRACTED = "distracted"
     LOOKING_DOWN = "looking_down"
     DROWSY = "drowsy"
+    YAWNING = "yawning"
 
     def __init__(self):
         """Initialize per-face tracking storage."""
         # Dict of face_id → tracking data
         self._faces = {}
 
-    def classify(self, ear, yaw, pitch, face_id):
+    def classify(self, ear, yaw, pitch, face_id, mar=0.0):
         """
-        Classify attention state for a face based on EAR, yaw, pitch and duration.
+        Classify attention state for a face based on EAR, yaw, pitch, MAR and duration.
 
         Args:
             ear: Eye Aspect Ratio (float).
             yaw: Head yaw angle in degrees (float).
             pitch: Head pitch angle in degrees (float).
             face_id: Unique identifier for this face (int).
+            mar: Mouth Aspect Ratio (float). >0.6 = yawning.
 
         Returns:
             Dict with:
@@ -188,7 +226,7 @@ class AttentionAnalyzer:
         face = self._faces[face_id]
 
         # Determine raw condition from current measurements
-        raw_condition = self._get_raw_condition(ear, yaw, pitch)
+        raw_condition = self._get_raw_condition(ear, yaw, pitch, mar)
 
         # If condition changed, reset timer
         if raw_condition != face["condition"]:
@@ -213,11 +251,15 @@ class AttentionAnalyzer:
             "duration": state_duration,
         }
 
-    def _get_raw_condition(self, ear, yaw, pitch):
+    def _get_raw_condition(self, ear, yaw, pitch, mar):
         """Determine raw condition from measurements (no grace periods yet)."""
         # Check drowsy first (eyes closed)
         if ear < CONFIG["EAR_THRESHOLD"]:
             return "eyes_closed"
+
+        # Check yawning (mouth wide open)
+        if mar > CONFIG["MAR_THRESHOLD"]:
+            return "yawning"
 
         # Check looking away (head turned)
         if abs(yaw) > CONFIG["YAW_THRESHOLD"]:
@@ -265,6 +307,12 @@ class AttentionAnalyzer:
                 return face["state"]  # Keep previous state
             # Looking down (will be refined in Phase 3 with note-taking detection)
             return self.LOOKING_DOWN
+
+        elif raw_condition == "yawning":
+            # Yawn must last 2-4 seconds to count
+            if duration < CONFIG["YAWN_DURATION_MIN"]:
+                return face["state"]  # Keep previous state — might just be talking
+            return self.YAWNING
 
         return self.ATTENTIVE
 

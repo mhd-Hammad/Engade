@@ -10,7 +10,7 @@ CONFIG = {
 
     # Head Pose
     "YAW_THRESHOLD": 20,               # Degrees — beyond this = looking away
-    "PITCH_DOWN_THRESHOLD": -15,       # Degrees — below this = looking down
+    "PITCH_DOWN_THRESHOLD": -12,       # Degrees — below this = looking down
 
     # Grace Periods (seconds)
     "DISTRACTION_GRACE": 2,            # Brief look-away ignored (was 3, reduced for realism)
