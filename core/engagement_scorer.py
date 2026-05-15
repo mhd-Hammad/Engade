@@ -13,6 +13,8 @@ class EngagementScorer:
         "attentive": CONFIG["WEIGHT_ATTENTIVE"],
         "highly_engaged": CONFIG["WEIGHT_HIGHLY_ENGAGED"],
         "looking_down": CONFIG["WEIGHT_LOOKING_DOWN_NOTES"],
+        "looking_down_notes": CONFIG["WEIGHT_LOOKING_DOWN_NOTES"],
+        "looking_down_extended": CONFIG["WEIGHT_DISTRACTED"],
         "briefly_distracted": CONFIG["WEIGHT_BRIEFLY_DISTRACTED"],
         "distracted": CONFIG["WEIGHT_DISTRACTED"],
         "yawning": CONFIG["WEIGHT_YAWNING"],

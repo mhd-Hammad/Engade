@@ -13,7 +13,9 @@ from core.camera import CameraSource
 from core.face_detector import FaceDetector
 from core.attention_analyzer import calculate_ear, calculate_head_pose, calculate_mar, AttentionAnalyzer
 from core.engagement_scorer import EngagementScorer
+from features.note_taking_detector import NoteTakingDetector
 from visualization.overlay import OverlayRenderer
+from config import CONFIG
 
 
 def main():
@@ -39,6 +41,7 @@ def main():
     print("[3/4] Initializing attention analyzer...")
     analyzer = AttentionAnalyzer()
     scorer = EngagementScorer()
+    note_detector = NoteTakingDetector()
 
     print("[4/4] Initializing overlay...")
     overlay = OverlayRenderer()
@@ -74,6 +77,18 @@ def main():
 
                 # Classify state
                 result = analyzer.classify(ear, yaw, pitch, face_id=i, mar=mar)
+                state = result["state"]
+
+                # Refine "looking_down" with note-taking pattern detection
+                if state == "looking_down":
+                    is_down = pitch < CONFIG["PITCH_DOWN_THRESHOLD"]
+                    note_result = note_detector.update(i, is_down)
+                    if note_result:
+                        state = note_result
+                else:
+                    # Update note detector even when not looking down (tracks transitions)
+                    is_down = pitch < CONFIG["PITCH_DOWN_THRESHOLD"]
+                    note_detector.update(i, is_down)
 
                 faces_data.append({
                     "landmarks": landmarks,
@@ -81,10 +96,10 @@ def main():
                     "yaw": yaw,
                     "pitch": pitch,
                     "roll": roll,
-                    "state": result["state"],
+                    "state": state,
                     "duration": result["duration"],
                 })
-                states_list.append(result["state"])
+                states_list.append(state)
 
             # Calculate engagement score
             engagement = scorer.calculate(states_list)
