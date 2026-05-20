@@ -36,6 +36,7 @@ from features.collective_detection import CollectiveDetector
 from features.break_detector import BreakDetector
 from features.position_tracker import PositionTracker
 from features.event_markers import EventMarker
+from features.fatigue_predictor import FatiguePredictor
 from visualization.overlay import OverlayRenderer
 from visualization.teacher_display import TeacherDisplay
 from config import CONFIG
@@ -68,6 +69,7 @@ def main():
     collective_detector = CollectiveDetector()
     break_detector = BreakDetector()
     position_tracker = PositionTracker()
+    fatigue_predictor = FatiguePredictor()
     event_marker = EventMarker(os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "data", "sessions"
     ))
@@ -114,6 +116,9 @@ def main():
                 ear = calculate_ear(landmarks)
                 yaw, pitch, roll = calculate_head_pose(landmarks, frame.shape)
                 mar = calculate_mar(landmarks)
+
+                # Track blinks for fatigue prediction
+                fatigue_result = fatigue_predictor.update(i, ear)
 
                 # Classify state
                 result = analyzer.classify(ear, yaw, pitch, face_id=i, mar=mar)
@@ -184,7 +189,7 @@ def main():
                     "states": states_list,
                     "engagement": engagement,
                     "collective_event": csv_event,
-                    "blink_rate": 0,
+                    "blink_rate": fatigue_predictor.get_average_blink_rate(),
                 })
 
             # Display — main window
@@ -227,6 +232,9 @@ def main():
             # Show last event flash (e.g. "QUESTION ASKED")
             elif event_marker.get_flash_text():
                 warning = event_marker.get_flash_text()
+            # Show fatigue warning
+            elif fatigue_predictor.get_warning():
+                warning = fatigue_predictor.get_warning()
             # Show engagement warning
             elif engagement < 40:
                 warning = "Low engagement! Try a question (1)"
