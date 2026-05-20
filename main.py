@@ -159,24 +159,55 @@ def main():
             # Position tracking
             positions = position_tracker.assign_positions(faces_data, w)
 
-            # Log to CSV
-            if not break_detector.is_on_break:
+            # Log to CSV — label with active mode, including breaks
+            is_on_break = break_detector.is_on_break or event_marker.active_mode == "BREAK"
+
+            if is_on_break:
+                # Still log during break — but label it as "break"
+                session.on_frame({
+                    "face_count": 0,
+                    "states": [],
+                    "engagement": 0,
+                    "collective_event": "break",
+                    "blink_rate": 0,
+                })
+            else:
+                # Determine event label for CSV
+                csv_event = collective_state  # From collective detector
+                if event_marker.active_mode == "DISCUSSION MODE":
+                    csv_event = "discussion"
+                elif event_marker.active_mode == "ACTIVITY MODE":
+                    csv_event = "activity"
+
                 session.on_frame({
                     "face_count": len(faces),
                     "states": states_list,
                     "engagement": engagement,
-                    "collective_event": collective_state,
+                    "collective_event": csv_event,
                     "blink_rate": 0,
                 })
 
             # Display — main window
-            if break_detector.is_on_break:
+            if is_on_break:
                 cv2.rectangle(frame, (0, 0), (w, h), (80, 80, 80), -1)
                 cv2.putText(frame, "BREAK MODE", (w // 2 - 120, h // 2 - 20),
                             cv2.FONT_HERSHEY_SIMPLEX, 1.5, (0, 200, 255), 3)
-                cv2.putText(frame, f"Duration: {break_detector.break_duration:.0f}s",
+
+                # Show duration from either auto-break or manual break
+                if break_detector.is_on_break:
+                    duration_text = f"Duration: {break_detector.break_duration:.0f}s"
+                elif event_marker._mode_start_time:
+                    manual_duration = time.time() - event_marker._mode_start_time
+                    duration_text = f"Duration: {manual_duration:.0f}s"
+                else:
+                    duration_text = "Duration: 0s"
+
+                cv2.putText(frame, duration_text,
                             (w // 2 - 80, h // 2 + 30),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.7, (200, 200, 200), 2)
+                cv2.putText(frame, "Press 5 to resume | Scoring paused",
+                            (w // 2 - 150, h // 2 + 60),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (150, 150, 150), 1)
             else:
                 overlay.draw(frame, faces_data, engagement, collective_state)
 
@@ -220,7 +251,11 @@ def main():
 
             # Check event markers first (keys 1-6)
             if event_marker.handle_key(key, engagement):
-                pass  # Event was handled
+                # Toggle discussion mode in analyzer
+                if event_marker.active_mode == "DISCUSSION MODE":
+                    analyzer.set_discussion_mode(True)
+                elif event_marker.active_mode is None:
+                    analyzer.set_discussion_mode(False)
             elif key == ord('q'):
                 break
 
