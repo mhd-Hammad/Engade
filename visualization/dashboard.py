@@ -189,26 +189,51 @@ elif page == "📈 Session Analytics":
 
     # Session selector
     session_names = []
-    for f in sessions:
+    unnamed_sessions = []  # Track sessions without names
+
+    for idx, f in enumerate(sessions):
         meta_path = f.replace(".csv", "_meta.json")
         if os.path.exists(meta_path):
             try:
                 import json
                 with open(meta_path, "r") as mf:
                     meta = json.load(mf)
-                name = meta.get("name", "Unnamed")
+                name = meta.get("name", "Unnamed Session")
                 date = meta.get("start_time", "")
+                if name == "Unnamed Session":
+                    unnamed_sessions.append((idx, f, meta_path))
                 session_names.append(f"{name} ({date})")
             except Exception:
                 session_names.append(os.path.basename(f).replace("session_", "").replace(".csv", ""))
+                unnamed_sessions.append((idx, f, None))
         else:
             session_names.append(os.path.basename(f).replace("session_", "").replace(".csv", ""))
+            unnamed_sessions.append((idx, f, None))
+
+    # Show warning for unnamed sessions
+    if unnamed_sessions:
+        st.warning(f"⚠️ {len(unnamed_sessions)} session(s) without a name. Select one and rename it below.")
 
     selected_idx = st.selectbox(
         "Select a session to analyze",
         range(len(sessions)),
         format_func=lambda i: session_names[i],
     )
+
+    # Rename option for selected session
+    selected_meta_path = sessions[selected_idx].replace(".csv", "_meta.json")
+    if os.path.exists(selected_meta_path):
+        import json
+        with open(selected_meta_path, "r") as mf:
+            current_meta = json.load(mf)
+        if current_meta.get("name", "") == "Unnamed Session":
+            new_name = st.text_input("Name this session:", placeholder="e.g. Monday AI Lecture")
+            if new_name and st.button("💾 Save Name"):
+                current_meta["name"] = new_name
+                with open(selected_meta_path, "w") as mf:
+                    json.dump(current_meta, mf, indent=2)
+                st.success(f"Saved as: {new_name}")
+                st.rerun()
 
     csv_path = sessions[selected_idx]
     df = load_session_data(csv_path)

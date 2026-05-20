@@ -37,6 +37,7 @@ from features.break_detector import BreakDetector
 from features.position_tracker import PositionTracker
 from features.event_markers import EventMarker
 from features.fatigue_predictor import FatiguePredictor
+from features.decay_model import DecayModel
 from visualization.overlay import OverlayRenderer
 from visualization.teacher_display import TeacherDisplay
 from config import CONFIG
@@ -70,6 +71,7 @@ def main():
     break_detector = BreakDetector()
     position_tracker = PositionTracker()
     fatigue_predictor = FatiguePredictor()
+    decay_model = DecayModel()
     event_marker = EventMarker(os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "data", "sessions"
     ))
@@ -161,6 +163,9 @@ def main():
             else:
                 engagement = scorer.calculate(states_list)
 
+            # Engagement decay tracking
+            decay_result = decay_model.update(engagement)
+
             # Position tracking
             positions = position_tracker.assign_positions(faces_data, w)
 
@@ -235,6 +240,9 @@ def main():
             # Show fatigue warning
             elif fatigue_predictor.get_warning():
                 warning = fatigue_predictor.get_warning()
+            # Show decay warning
+            elif decay_result.get("warning"):
+                warning = decay_result["warning"]
             # Show engagement warning
             elif engagement < 40:
                 warning = "Low engagement! Try a question (1)"
