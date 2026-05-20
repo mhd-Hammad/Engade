@@ -90,7 +90,7 @@ def main():
     print("Press 'q' to quit and generate report.")
     print("\nEvent markers (press on camera window):")
     print("  1 = Question  |  2 = Break  |  3 = Discussion")
-    print("  4 = Activity  |  5 = Lecture Resumed  |  6 = Slide Change")
+    print("  4 = Activity  |  5 = Resume Lecture")
     print()
 
     # Main loop
@@ -180,25 +180,40 @@ def main():
             else:
                 overlay.draw(frame, faces_data, engagement, collective_state)
 
-            cv2.imshow("Engade", frame)
-
-            # Display — teacher window
-            warning = ""
-            if engagement < 40:
-                warning = "Consider a break or question"
-            elif break_detector.is_on_break:
-                warning = "BREAK MODE"
-            teacher.update(engagement, face_count=len(faces),
-                          states_list=states_list, warning=warning)
-
-            # Update event markers (check pending 30-sec follow-ups)
-            event_marker.update(engagement)
-
             # Draw event flash on frame if active
             flash = event_marker.get_flash_text()
             if flash:
                 cv2.putText(frame, flash, (w // 2 - 100, 30),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 100), 2)
+
+            cv2.imshow("Engade", frame)
+
+            # Display — teacher window
+            warning = ""
+            # Show active mode with resume hint
+            if event_marker.active_mode:
+                warning = f"{event_marker.active_mode} | Press 5 to resume lecture"
+            # Show last event flash (e.g. "QUESTION ASKED")
+            elif event_marker.get_flash_text():
+                warning = event_marker.get_flash_text()
+            # Show engagement warning
+            elif engagement < 40:
+                warning = "Low engagement! Try a question (1)"
+            elif break_detector.is_on_break:
+                warning = "BREAK MODE"
+
+            # Count events by type
+            event_counts = {}
+            for ev in event_marker.events:
+                etype = ev["event_type"]
+                event_counts[etype] = event_counts.get(etype, 0) + 1
+
+            teacher.update(engagement, face_count=len(faces),
+                          states_list=states_list, warning=warning,
+                          event_counts=event_counts)
+
+            # Update event markers (check pending 30-sec follow-ups)
+            event_marker.update(engagement)
 
             # Handle keys
             key = cv2.waitKey(1) & 0xFF

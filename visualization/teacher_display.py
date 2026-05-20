@@ -22,7 +22,7 @@ class TeacherDisplay:
 
     WINDOW_NAME = "Engade - Teacher"
     WIDTH = 300
-    HEIGHT = 200
+    HEIGHT = 270
 
     def __init__(self):
         """Initialize teacher display."""
@@ -31,13 +31,14 @@ class TeacherDisplay:
         self._current_warning = ""
         self._face_count = 0
         self._states_list = []
+        self._event_counts = {}
         self._frame = np.zeros((self.HEIGHT, self.WIDTH, 3), dtype=np.uint8)
 
         # Create window
         cv2.namedWindow(self.WINDOW_NAME, cv2.WINDOW_NORMAL)
         cv2.resizeWindow(self.WINDOW_NAME, self.WIDTH, self.HEIGHT)
 
-    def update(self, engagement_score, face_count=0, states_list=None, warning=""):
+    def update(self, engagement_score, face_count=0, states_list=None, warning="", event_counts=None):
         """
         Update the teacher display.
 
@@ -48,6 +49,7 @@ class TeacherDisplay:
             face_count: Number of faces detected.
             states_list: List of state strings (for breakdown).
             warning: Optional warning text to show.
+            event_counts: Dict of event type → count (e.g. {"question": 2, "activity": 1})
         """
         now = time.time()
 
@@ -61,6 +63,7 @@ class TeacherDisplay:
         self._current_warning = warning
         self._face_count = face_count
         self._states_list = states_list or []
+        self._event_counts = event_counts or {}
 
         self._draw()
         cv2.imshow(self.WINDOW_NAME, self._frame)
@@ -99,10 +102,29 @@ class TeacherDisplay:
             cv2.putText(self._frame, breakdown, (10, 160),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.4, (150, 150, 150), 1)
 
-        # Warning text (if any)
+        # Warning text (if any) — shows active mode or engagement warning
         if self._current_warning:
             cv2.putText(self._frame, self._current_warning, (10, 185),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 150, 255), 1)
+
+        # Event counts (bottom)
+        if self._event_counts:
+            counts_parts = []
+            if self._event_counts.get("question", 0) > 0:
+                counts_parts.append(f"Q:{self._event_counts['question']}")
+            if self._event_counts.get("activity", 0) > 0:
+                counts_parts.append(f"Act:{self._event_counts['activity']}")
+            if self._event_counts.get("discussion", 0) > 0:
+                counts_parts.append(f"Disc:{self._event_counts['discussion']}")
+
+            if counts_parts:
+                counts_text = " | ".join(counts_parts)
+                cv2.putText(self._frame, counts_text, (10, 210),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.38, (150, 200, 150), 1)
+
+        # Key hints (always visible at very bottom)
+        cv2.putText(self._frame, "1:Q 2:Break 3:Disc 4:Act 5:Resume",
+                    (10, 250), cv2.FONT_HERSHEY_SIMPLEX, 0.32, (100, 100, 100), 1)
 
     def _get_level(self, score):
         """Get status level for a given score."""

@@ -13,7 +13,6 @@ EVENT_KEYS = {
     ord('3'): "discussion",
     ord('4'): "activity",
     ord('5'): "lecture_resumed",
-    ord('6'): "slide_change",
 }
 
 # Display names for overlay flash
@@ -23,7 +22,6 @@ EVENT_DISPLAY = {
     "discussion": "DISCUSSION MODE",
     "activity": "ACTIVITY STARTED",
     "lecture_resumed": "LECTURE RESUMED",
-    "slide_change": "SLIDE CHANGED",
 }
 
 
@@ -42,6 +40,8 @@ class EventMarker:
         self._flash_text = ""
         self._flash_time = 0
         self._session_dir = session_dir
+        self._active_mode = None  # Current active mode (discussion/activity/break)
+        self._mode_start_time = None  # When current mode started
 
         # CSV file for events
         timestamp_str = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -73,12 +73,30 @@ class EventMarker:
         event_type = EVENT_KEYS[key]
         now = time.time()
 
+        # Track active mode (persistent states)
+        if event_type == "discussion":
+            self._active_mode = "DISCUSSION MODE"
+            self._mode_start_time = now
+        elif event_type == "activity":
+            self._active_mode = "ACTIVITY MODE"
+            self._mode_start_time = now
+        elif event_type == "break":
+            self._active_mode = "BREAK"
+            self._mode_start_time = now
+        elif event_type == "lecture_resumed":
+            # Record mode duration before clearing
+            if self._active_mode and self._mode_start_time:
+                mode_duration = now - self._mode_start_time
+                print(f"  [MODE] {self._active_mode} lasted {mode_duration:.0f}s")
+            self._active_mode = None
+            self._mode_start_time = None
+
         # Record event
         event = {
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "event_type": event_type,
             "engagement_before": round(current_engagement, 1),
-            "engagement_after": None,  # Will be filled after 30 sec
+            "engagement_after": None,
             "time_recorded": now,
         }
 
@@ -134,6 +152,11 @@ class EventMarker:
         if time.time() - self._flash_time < 2.0:
             return self._flash_text
         return ""
+
+    @property
+    def active_mode(self):
+        """Get current active mode (discussion/activity/break) or None if normal."""
+        return self._active_mode
 
     @property
     def events(self):
