@@ -1,11 +1,28 @@
 """
 Engade — Main entry point.
 Starts the classroom engagement monitoring session.
+
+Features (Phase 1-5):
+- Face detection with MediaPipe FaceLandmarker
+- EAR calculation (eye openness)
+- Head pose estimation (yaw, pitch, roll)
+- State classification with grace periods
+- Engagement scoring (weighted, rolling average)
+- Yawning detection (MAR)
+- Note-taking pattern detection
+- Collective reaction detection
+- Break detection
+- Face position tracking
+- CSV session logging (every 30 seconds)
+- Teacher minimal display (separate window)
+- End-of-session matplotlib report
+
 Press 'q' to quit.
 """
 
 import sys
 import time
+import os
 
 import cv2
 
@@ -13,11 +30,14 @@ from core.camera import CameraSource
 from core.face_detector import FaceDetector
 from core.attention_analyzer import calculate_ear, calculate_head_pose, calculate_mar, AttentionAnalyzer
 from core.engagement_scorer import EngagementScorer
+from core.session_manager import SessionManager
 from features.note_taking_detector import NoteTakingDetector
 from features.collective_detection import CollectiveDetector
 from features.break_detector import BreakDetector
 from features.position_tracker import PositionTracker
+from features.event_markers import EventMarker
 from visualization.overlay import OverlayRenderer
+from visualization.teacher_display import TeacherDisplay
 from config import CONFIG
 
 
@@ -30,7 +50,7 @@ def main():
     print()
 
     # Initialize modules
-    print("[1/4] Opening camera...")
+    print("[1/5] Opening camera...")
     try:
         camera = CameraSource()
     except ConnectionError as e:
@@ -38,19 +58,26 @@ def main():
         print("Make sure your webcam is connected or DroidCam is running.")
         sys.exit(1)
 
-    print("[2/4] Loading face detection model...")
+    print("[2/5] Loading face detection model...")
     detector = FaceDetector()
 
-    print("[3/4] Initializing analyzers...")
+    print("[3/5] Initializing analyzers...")
     analyzer = AttentionAnalyzer()
     scorer = EngagementScorer()
     note_detector = NoteTakingDetector()
     collective_detector = CollectiveDetector()
     break_detector = BreakDetector()
     position_tracker = PositionTracker()
+    event_marker = EventMarker(os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "data", "sessions"
+    ))
 
-    print("[4/4] Initializing overlay...")
+    print("[4/5] Starting session logger...")
+    session = SessionManager()
+
+    print("[5/5] Initializing displays...")
     overlay = OverlayRenderer()
+    teacher = TeacherDisplay()
 
     # Warm up camera
     print("\nWarming up camera...")
@@ -59,7 +86,12 @@ def main():
         camera.get_frame()
 
     print("\n--- SESSION STARTED ---")
-    print("Press 'q' to quit.\n")
+    print(f"CSV: {session.csv_path}")
+    print("Press 'q' to quit and generate report.")
+    print("\nEvent markers (press on camera window):")
+    print("  1 = Question  |  2 = Break  |  3 = Discussion")
+    print("  4 = Activity  |  5 = Lecture Resumed  |  6 = Slide Change")
+    print()
 
     # Main loop
     try:
@@ -74,7 +106,7 @@ def main():
             # Detect faces
             faces = detector.detect(frame)
 
-            # Classify each face and build data for overlay
+            # Classify each face
             faces_data = []
             states_list = []
 
@@ -87,7 +119,7 @@ def main():
                 result = analyzer.classify(ear, yaw, pitch, face_id=i, mar=mar)
                 state = result["state"]
 
-                # Refine "looking_down" with note-taking pattern
+                # Refine with note-taking pattern
                 is_down = pitch < CONFIG["PITCH_DOWN_THRESHOLD"]
                 note_result = note_detector.update(i, is_down)
                 if state == "looking_down" and note_result:
@@ -114,7 +146,7 @@ def main():
             current_engagement = scorer._get_smoothed()
             break_status = break_detector.update(len(faces), current_engagement)
 
-            # Calculate engagement (with collective/break overrides)
+            # Calculate engagement (with overrides)
             if break_detector.is_on_break:
                 engagement = current_engagement
             elif collective_state == "class_reaction":
@@ -127,7 +159,17 @@ def main():
             # Position tracking
             positions = position_tracker.assign_positions(faces_data, w)
 
-            # Display
+            # Log to CSV
+            if not break_detector.is_on_break:
+                session.on_frame({
+                    "face_count": len(faces),
+                    "states": states_list,
+                    "engagement": engagement,
+                    "collective_event": collective_state,
+                    "blink_rate": 0,
+                })
+
+            # Display — main window
             if break_detector.is_on_break:
                 cv2.rectangle(frame, (0, 0), (w, h), (80, 80, 80), -1)
                 cv2.putText(frame, "BREAK MODE", (w // 2 - 120, h // 2 - 20),
@@ -135,16 +177,36 @@ def main():
                 cv2.putText(frame, f"Duration: {break_detector.break_duration:.0f}s",
                             (w // 2 - 80, h // 2 + 30),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.7, (200, 200, 200), 2)
-                cv2.putText(frame, "Scoring paused. Waiting for faces...",
-                            (w // 2 - 160, h // 2 + 60),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (150, 150, 150), 1)
             else:
                 overlay.draw(frame, faces_data, engagement, collective_state)
 
             cv2.imshow("Engade", frame)
 
-            # Handle quit
-            if cv2.waitKey(1) & 0xFF == ord('q'):
+            # Display — teacher window
+            warning = ""
+            if engagement < 40:
+                warning = "Consider a break or question"
+            elif break_detector.is_on_break:
+                warning = "BREAK MODE"
+            teacher.update(engagement, face_count=len(faces),
+                          states_list=states_list, warning=warning)
+
+            # Update event markers (check pending 30-sec follow-ups)
+            event_marker.update(engagement)
+
+            # Draw event flash on frame if active
+            flash = event_marker.get_flash_text()
+            if flash:
+                cv2.putText(frame, flash, (w // 2 - 100, 30),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 100), 2)
+
+            # Handle keys
+            key = cv2.waitKey(1) & 0xFF
+
+            # Check event markers first (keys 1-6)
+            if event_marker.handle_key(key, engagement):
+                pass  # Event was handled
+            elif key == ord('q'):
                 break
 
     except KeyboardInterrupt:
@@ -152,11 +214,60 @@ def main():
 
     # Clean exit
     print("\n--- SESSION ENDED ---")
+
+    # If no session name was set, ask now
+    if not session._subject_name or session._subject_name == "Unnamed Session":
+        try:
+            name = input("\nEnter a name for this session (or press Enter to skip): ").strip()
+            if name:
+                session._subject_name = name
+        except (EOFError, KeyboardInterrupt):
+            pass
+
+    # End session and get CSV path
+    csv_path = session.end_session()
+    event_marker.close()
     print(f"Total break time: {break_detector.total_break_time:.0f}s")
+    print(f"Events marked: {len(event_marker.events)}")
+
+    # Release resources
     camera.release()
     detector.release()
+    teacher.close()
     cv2.destroyAllWindows()
-    print("All resources released. Goodbye.")
+
+    # Generate end-of-session report (terminal summary only — graphs in Streamlit dashboard)
+    if session.rows_written > 0:
+        print("\nSession saved. View detailed graphs in the dashboard:")
+        print(f"  streamlit run visualization/dashboard.py")
+        print()
+
+        # Print quick summary from CSV
+        try:
+            import pandas as pd
+            df = pd.read_csv(csv_path)
+            duration_min = len(df) * 0.5  # Each row = 30 sec
+            avg_eng = df["engagement_score"].mean()
+            peak = df["engagement_score"].max()
+            lowest = df["engagement_score"].min()
+
+            print("=" * 50)
+            print("  ENGADE — SESSION SUMMARY")
+            print("=" * 50)
+            print(f"\n  Duration: {duration_min:.1f} minutes")
+            print(f"  Data points: {len(df)} intervals")
+            print(f"  Average faces: {df['total_faces'].mean():.1f}")
+            print(f"\n  Overall Engagement: {avg_eng:.1f}%")
+            print(f"  Peak: {peak:.1f}%")
+            print(f"  Lowest: {lowest:.1f}%")
+            print(f"\n  Average blink rate: {df['blink_rate'].mean():.1f} /min")
+            print("\n" + "=" * 50)
+        except Exception as e:
+            print(f"  (Could not generate summary: {e})")
+    else:
+        print("\nSession too short for report (no data logged).")
+
+    print("Goodbye.")
 
 
 if __name__ == "__main__":

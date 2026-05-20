@@ -37,7 +37,6 @@ class SessionManager:
         Args:
             subject_name: Optional subject/class name for metadata.
         """
-        self._subject_name = subject_name
         self._start_time = datetime.now()
         self._accumulator = []
         self._last_flush_time = time.time()
@@ -48,6 +47,19 @@ class SessionManager:
             "data", "sessions"
         )
         os.makedirs(self._session_dir, exist_ok=True)
+
+        # Try to read session name from dashboard
+        self._subject_name = subject_name
+        meta_file = os.path.join(self._session_dir, "_current_session.json")
+        if os.path.exists(meta_file):
+            try:
+                import json
+                with open(meta_file, "r") as f:
+                    meta = json.load(f)
+                self._subject_name = meta.get("name", subject_name)
+                os.remove(meta_file)  # Clean up
+            except Exception:
+                pass
 
         timestamp_str = self._start_time.strftime("%Y-%m-%d_%H-%M-%S")
         self._csv_path = os.path.join(
@@ -166,7 +178,7 @@ class SessionManager:
 
     def end_session(self):
         """
-        End the session — flush remaining data and close file.
+        End the session — flush remaining data, save metadata, close file.
 
         Returns:
             Path to the completed CSV file.
@@ -179,7 +191,22 @@ class SessionManager:
         self._csv_file.close()
 
         duration = self.session_duration
-        print(f"\n[SESSION] Duration: {duration / 60:.1f} minutes")
+
+        # Save metadata JSON alongside CSV
+        import json
+        meta_path = self._csv_path.replace(".csv", "_meta.json")
+        metadata = {
+            "name": self._subject_name or "Unnamed Session",
+            "start_time": self._start_time.strftime("%Y-%m-%d %H:%M:%S"),
+            "duration_minutes": round(duration / 60, 1),
+            "rows": self._rows_written,
+            "csv_file": os.path.basename(self._csv_path),
+        }
+        with open(meta_path, "w") as f:
+            json.dump(metadata, f, indent=2)
+
+        print(f"\n[SESSION] Name: {self._subject_name}")
+        print(f"[SESSION] Duration: {duration / 60:.1f} minutes")
         print(f"[SESSION] CSV rows: {self._rows_written}")
         print(f"[SESSION] File: {self._csv_path}")
 
