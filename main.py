@@ -38,6 +38,7 @@ from features.position_tracker import PositionTracker
 from features.event_markers import EventMarker
 from features.fatigue_predictor import FatiguePredictor
 from features.decay_model import DecayModel
+from features.contagion_tracker import ContagionTracker
 from visualization.overlay import OverlayRenderer
 from visualization.teacher_display import TeacherDisplay
 from config import CONFIG
@@ -72,6 +73,7 @@ def main():
     position_tracker = PositionTracker()
     fatigue_predictor = FatiguePredictor()
     decay_model = DecayModel()
+    contagion_tracker = ContagionTracker()
     event_marker = EventMarker(os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "data", "sessions"
     ))
@@ -168,6 +170,9 @@ def main():
 
             # Position tracking
             positions = position_tracker.assign_positions(faces_data, w)
+
+            # Contagion detection (needs 2+ faces)
+            contagion_event = contagion_tracker.update(faces_data, positions)
 
             # Log to CSV — label with active mode, including breaks
             is_on_break = break_detector.is_on_break or event_marker.active_mode == "BREAK"
@@ -295,6 +300,7 @@ def main():
     event_marker.close()
     print(f"Total break time: {break_detector.total_break_time:.0f}s")
     print(f"Events marked: {len(event_marker.events)}")
+    print(f"Contagion events: {contagion_tracker.event_count}")
 
     # Release resources
     camera.release()
