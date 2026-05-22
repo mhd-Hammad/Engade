@@ -194,6 +194,16 @@ class AttentionAnalyzer:
         """Initialize per-face tracking storage."""
         # Dict of face_id → tracking data
         self._faces = {}
+        self._discussion_mode = False
+
+    def set_discussion_mode(self, enabled):
+        """Toggle discussion mode — looking sideways is not penalized."""
+        self._discussion_mode = enabled
+
+    @property
+    def is_discussion_mode(self):
+        """Check if discussion mode is active."""
+        return self._discussion_mode
 
     def classify(self, ear, yaw, pitch, face_id, mar=0.0):
         """
@@ -261,8 +271,8 @@ class AttentionAnalyzer:
         if mar > CONFIG["MAR_THRESHOLD"]:
             return "yawning"
 
-        # Check looking away (head turned)
-        if abs(yaw) > CONFIG["YAW_THRESHOLD"]:
+        # Check looking away (head turned) — SKIP in discussion mode
+        if not self._discussion_mode and abs(yaw) > CONFIG["YAW_THRESHOLD"]:
             return "looking_away"
 
         # Check looking down

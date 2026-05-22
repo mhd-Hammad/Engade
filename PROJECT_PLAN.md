@@ -495,8 +495,15 @@ Each merge = a working version on main. Teacher can check any commit and it runs
 | Extension | What It Adds | Depends On |
 |-----------|-------------|-----------|
 | Iris/Gaze tracking refinement | Reduces false positives — detects "head turned but eyes still on screen" | Phase 2 complete |
+| Sleeping state escalation | Eyes closed >15 sec escalates from DROWSY to SLEEPING (different label + warning) | Phase 2 complete |
 | Smile/emotion classification | Distinguish laughter from shock/surprise in collective events via DeepFace | Phase 3 complete |
 | DeepFace emotion layer | "Interested" + "Confused" states | Phase 2 complete |
+| Lighting quality score | Detect low-light conditions, reduce confidence or mark state "UNCERTAIN" | Phase 2 complete |
+| Adaptive confidence threshold | Raise detection confidence in poor conditions to reject noisy detections | Phase 1 complete |
+| CLAHE frame preprocessing | Histogram equalization to improve detection in dim/bright classrooms | Phase 1 complete |
+| Adaptive frame skipping | Skip frames when FPS drops below target to maintain responsiveness | Phase 1 complete |
+| Calibration phase | 30-sec "learn your normal" at session start to personalize yaw/pitch baselines | Phase 2 complete |
+| Confidence-aware state output | Add "UNCERTAIN" state when detection confidence is low instead of guessing | Phase 2 complete |
 | Session comparison | "Monday vs Friday" analysis | Phase 4 complete |
 | PDF export | Professional document output | Phase 4 complete |
 | Auto-discussion detection | No need for teacher to press 'D' | Phase 3 complete |
@@ -504,6 +511,24 @@ Each merge = a working version on main. Teacher can check any commit and it runs
 | Configurable thresholds UI | Sliders in Streamlit | Phase 5 complete |
 | Engagement prediction | "Will drop in 5 min" | Phase 6 complete |
 | Sound alerts | Audio warning for critical engagement | Phase 2 complete |
+| Multi-scale detection | Run detection at multiple zoom levels to catch distant faces | Phase 1 complete |
+| Spatial bounds filtering | Reject detections outside valid classroom area (reduce false positives) | Phase 1 complete |
+
+---
+
+## Known Limitations & Design Decisions
+
+| Issue | Current Behavior | Why It's Correct | Future Improvement |
+|-------|-----------------|------------------|-------------------|
+| Dark room false "attentive" | System detects face with low confidence, assigns attentive | Classroom has lights on — dark is not a valid use case | Lighting quality score + CLAHE preprocessing |
+| Drowsy detection 3 sec delay | Waits 3 sec before labeling drowsy | Prevents false triggers on normal/slow blinks | Could reduce to 2.5 sec if too slow for demo |
+| Engagement score feels slow | Rolling average over 50 frames (~3 sec) | Prevents jittery score jumps from single-frame noise | Reduce to 30 frames in config if needed |
+| Yaw threshold 20° | Head turn >20° starts distraction timer | Reasonable for camera facing students head-on | Bump to 25° in config, or add calibration phase |
+| Looking down unreliable | Depends on camera angle (pitch measurement) | Works better with camera above students | Phase 3 note-taking pattern helps regardless |
+| Max 5 faces | System targets 2-5 faces (single camera) | Hardware limitation of phone/webcam at 1-2m | Multi-camera setup for full classroom (future work) |
+| No persistent identity | Face disappears → timer resets, new ID on return | Aggregate engagement doesn't need individual tracking | Hungarian algorithm tracking (future work, needs scipy) |
+| No body pose analysis | Only face geometry used (EAR, yaw, pitch, MAR) | Face signals are most reliable for engagement | Body pose via MediaPipe Pose (different model, future work) |
+| Glasses may affect EAR | Reflections can distort eye landmark detection | Most students don't wear reflective glasses | Document as environmental requirement |
 
 ---
 
