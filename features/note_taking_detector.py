@@ -45,23 +45,30 @@ class NoteTakingDetector:
                 "transitions": [],       # List of timestamps when state changed
                 "down_start": None,      # When current down period started
                 "last_update": now,
+                "state_start": now,      # When current up/down state started
             }
 
         face = self._faces[face_id]
 
-        # Detect transition
+        # Detect transition (only count if held for at least 1 second)
         was_down = face["is_down"]
 
         if is_looking_down and not was_down:
-            # Transition: UP → DOWN
-            face["is_down"] = True
-            face["down_start"] = now
-            face["transitions"].append(now)
+            # Transition: UP → DOWN (only count if was UP for at least 1 sec)
+            if now - face.get("state_start", 0) >= 1.0:
+                face["is_down"] = True
+                face["down_start"] = now
+                face["state_start"] = now
+                face["transitions"].append(now)
+            # else: ignore — too quick, probably just wobble
 
         elif not is_looking_down and was_down:
-            # Transition: DOWN → UP
-            face["is_down"] = False
-            face["transitions"].append(now)
+            # Transition: DOWN → UP (only count if was DOWN for at least 1 sec)
+            if now - face.get("state_start", 0) >= 1.0:
+                face["is_down"] = False
+                face["state_start"] = now
+                face["transitions"].append(now)
+            # else: ignore — too quick
 
         face["last_update"] = now
 
@@ -78,18 +85,21 @@ class NoteTakingDetector:
 
     def _classify_pattern(self, face, now):
         """Classify the looking-down pattern based on alternation count and duration."""
-        transitions_count = len(face["transitions"])
         down_duration = now - face["down_start"] if face["down_start"] else 0
 
-        # Need at least 3 transitions (up-down-up or down-up-down) in 60 sec = notes
-        if transitions_count >= 3:
-            return self.NOTES
-
-        # Continuously down for >30 sec with no alternation = extended (phone/disengaged)
-        if down_duration > CONFIG["EXTENDED_DOWN_TIME"] and transitions_count < 3:
+        # Priority 1: If continuously down for >30 sec, it's extended
+        if down_duration > CONFIG["EXTENDED_DOWN_TIME"]:
             return self.EXTENDED
 
-        # Still within grace period — undetermined
+        # Priority 2: Count only RECENT transitions (last 30 seconds, not 60)
+        # This prevents old note-taking from permanently labeling future down-looks as notes
+        recent_cutoff = now - 30.0
+        recent_transitions = [t for t in face["transitions"] if t > recent_cutoff]
+
+        if len(recent_transitions) >= 3 and down_duration < CONFIG["EXTENDED_DOWN_TIME"]:
+            return self.NOTES
+
+        # Still within grace period — undetermined (shows as "looking_down")
         return self.UNDETERMINED
 
     def reset_face(self, face_id):

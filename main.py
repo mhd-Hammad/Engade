@@ -23,6 +23,7 @@ Press 'q' to quit.
 import sys
 import time
 import os
+import signal
 
 import cv2
 
@@ -74,16 +75,30 @@ def main():
     fatigue_predictor = FatiguePredictor()
     decay_model = DecayModel()
     contagion_tracker = ContagionTracker()
-    event_marker = EventMarker(os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "data", "sessions"
-    ))
 
     print("[4/5] Starting session logger...")
     session = SessionManager()
 
+    # Event marker uses same directory as session CSV (organized folder)
+    event_marker = EventMarker(session.session_dir, session.session_id)
+
     print("[5/5] Initializing displays...")
     overlay = OverlayRenderer()
     teacher = TeacherDisplay()
+
+    # Handle forced termination (from dashboard stop button)
+    def _cleanup_on_signal(signum, frame):
+        """Ensure session data is saved on forced termination."""
+        print("\n[SIGNAL] Received termination signal, saving session...")
+        try:
+            session.end_session()
+            event_marker.close()
+        except Exception:
+            pass
+        sys.exit(0)
+
+    signal.signal(signal.SIGBREAK, _cleanup_on_signal)
+    signal.signal(signal.SIGINT, _cleanup_on_signal)
 
     # Warm up camera
     print("\nWarming up camera...")
@@ -133,8 +148,7 @@ def main():
                 note_result = note_detector.update(i, is_down)
                 if state == "looking_down" and note_result:
                     state = note_result
-                elif state != "looking_down":
-                    note_detector.update(i, is_down)
+                # Don't call update twice — it's already called above
 
                 faces_data.append({
                     "landmarks": landmarks,
@@ -200,6 +214,7 @@ def main():
                     "engagement": engagement,
                     "collective_event": csv_event,
                     "blink_rate": fatigue_predictor.get_average_blink_rate(),
+                    "contagion_events": 1 if contagion_event else 0,
                 })
 
             # Display — main window
@@ -224,13 +239,19 @@ def main():
                             (w // 2 - 150, h // 2 + 60),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (150, 150, 150), 1)
             else:
-                overlay.draw(frame, faces_data, engagement, collective_state)
+                overlay.draw(frame, faces_data, engagement, collective_state,
+                            active_mode=event_marker.active_mode)
 
-            # Draw event flash on frame if active
+            # Draw event flash on frame if active (bottom-left, not overlapping mode badge)
             flash = event_marker.get_flash_text()
             if flash:
-                cv2.putText(frame, flash, (w // 2 - 100, 30),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 100), 2)
+                flash_y = h - 55
+                # Small pill background
+                text_size = cv2.getTextSize(flash, cv2.FONT_HERSHEY_SIMPLEX, 0.45, 1)[0]
+                cv2.rectangle(frame, (8, flash_y - 14), (18 + text_size[0], flash_y + 4),
+                              (30, 60, 30), -1)
+                cv2.putText(frame, flash, (12, flash_y),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.45, (100, 255, 100), 1)
 
             cv2.imshow("Engade", frame)
 
@@ -270,13 +291,16 @@ def main():
             # Handle keys
             key = cv2.waitKey(1) & 0xFF
 
-            # Check event markers first (keys 1-6)
+            # Check event markers first (keys 1-5)
             if event_marker.handle_key(key, engagement):
                 # Toggle discussion mode in analyzer
                 if event_marker.active_mode == "DISCUSSION MODE":
                     analyzer.set_discussion_mode(True)
                 elif event_marker.active_mode is None:
                     analyzer.set_discussion_mode(False)
+                    # Also reset break detector when resuming (key 5)
+                    break_detector._is_on_break = False
+                    break_detector._no_face_start = None
             elif key == ord('q'):
                 break
 
@@ -308,6 +332,13 @@ def main():
     teacher.close()
     cv2.destroyAllWindows()
 
+    # Remove session lock file (check both old and new locations)
+    for lock_dir in [session.session_dir,
+                     os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "sessions")]:
+        lock_file = os.path.join(lock_dir, "_session_active.lock")
+        if os.path.exists(lock_file):
+            os.remove(lock_file)
+
     # Generate end-of-session report (terminal summary only — graphs in Streamlit dashboard)
     if session.rows_written > 0:
         print("\nSession saved. View detailed graphs in the dashboard:")
@@ -318,22 +349,27 @@ def main():
         try:
             import pandas as pd
             df = pd.read_csv(csv_path)
-            duration_min = len(df) * 0.5  # Each row = 30 sec
-            avg_eng = df["engagement_score"].mean()
-            peak = df["engagement_score"].max()
-            lowest = df["engagement_score"].min()
+            # Filter to only this session's data
+            df = df[df["session_id"] == session.session_id]
+            if df.empty:
+                print("  (No data rows for this session)")
+            else:
+                duration_min = len(df) * 0.5  # Each row = ~30 sec
+                avg_eng = df["engagement_score"].mean()
+                peak = df["engagement_score"].max()
+                lowest = df["engagement_score"].min()
 
-            print("=" * 50)
-            print("  ENGADE — SESSION SUMMARY")
-            print("=" * 50)
-            print(f"\n  Duration: {duration_min:.1f} minutes")
-            print(f"  Data points: {len(df)} intervals")
-            print(f"  Average faces: {df['total_faces'].mean():.1f}")
-            print(f"\n  Overall Engagement: {avg_eng:.1f}%")
-            print(f"  Peak: {peak:.1f}%")
-            print(f"  Lowest: {lowest:.1f}%")
-            print(f"\n  Average blink rate: {df['blink_rate'].mean():.1f} /min")
-            print("\n" + "=" * 50)
+                print("=" * 50)
+                print("  ENGADE — SESSION SUMMARY")
+                print("=" * 50)
+                print(f"\n  Duration: {duration_min:.1f} minutes")
+                print(f"  Data points: {len(df)} intervals")
+                print(f"  Average faces: {df['total_faces'].mean():.1f}")
+                print(f"\n  Overall Engagement: {avg_eng:.1f}%")
+                print(f"  Peak: {peak:.1f}%")
+                print(f"  Lowest: {lowest:.1f}%")
+                print(f"\n  Average blink rate: {df['blink_rate'].mean():.1f} /min")
+                print("\n" + "=" * 50)
         except Exception as e:
             print(f"  (Could not generate summary: {e})")
     else:

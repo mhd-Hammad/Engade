@@ -1,4 +1,7 @@
-"""Event marker system — teacher keyboard shortcuts to mark teaching moments."""
+"""Event marker system — teacher keyboard shortcuts to mark teaching moments.
+
+Appends to a fixed events.csv file per class (not a new file per session).
+"""
 
 import csv
 import os
@@ -24,37 +27,42 @@ EVENT_DISPLAY = {
     "lecture_resumed": "LECTURE RESUMED",
 }
 
+# Events CSV columns
+EVENTS_COLUMNS = [
+    "session_id", "timestamp", "event_type", "engagement_before", "engagement_after"
+]
+
 
 class EventMarker:
     """Handles teacher keyboard event markers during a session."""
 
-    def __init__(self, session_dir):
+    def __init__(self, session_dir, session_id=""):
         """
         Initialize event marker system.
 
         Args:
-            session_dir: Directory where session files are stored.
+            session_dir: Directory where class files are stored.
+            session_id: Unique session identifier (from SessionManager).
         """
         self._events = []
-        self._pending_after = []  # Events waiting for 30-sec follow-up
+        self._pending_after = []
         self._flash_text = ""
         self._flash_time = 0
         self._session_dir = session_dir
-        self._active_mode = None  # Current active mode (discussion/activity/break)
-        self._mode_start_time = None  # When current mode started
+        self._session_id = session_id
+        self._active_mode = None
+        self._mode_start_time = None
 
-        # CSV file for events
-        timestamp_str = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        self._csv_path = os.path.join(
-            session_dir, f"events_{timestamp_str}.csv"
-        )
-
+        # Fixed events.csv file (append mode)
+        self._csv_path = os.path.join(session_dir, "events.csv")
         os.makedirs(session_dir, exist_ok=True)
-        self._csv_file = open(self._csv_path, "w", newline="")
-        self._writer = csv.DictWriter(self._csv_file, fieldnames=[
-            "timestamp", "event_type", "engagement_before", "engagement_after"
-        ])
-        self._writer.writeheader()
+
+        file_exists = os.path.exists(self._csv_path) and os.path.getsize(self._csv_path) > 0
+        self._csv_file = open(self._csv_path, "a", newline="")
+        self._writer = csv.DictWriter(self._csv_file, fieldnames=EVENTS_COLUMNS)
+        if not file_exists:
+            self._writer.writeheader()
+            self._csv_file.flush()
 
     def handle_key(self, key, current_engagement):
         """
@@ -73,7 +81,7 @@ class EventMarker:
         event_type = EVENT_KEYS[key]
         now = time.time()
 
-        # Track active mode (persistent states)
+        # Track active mode
         if event_type == "discussion":
             self._active_mode = "DISCUSSION MODE"
             self._mode_start_time = now
@@ -84,7 +92,6 @@ class EventMarker:
             self._active_mode = "BREAK"
             self._mode_start_time = now
         elif event_type == "lecture_resumed":
-            # Record mode duration before clearing
             if self._active_mode and self._mode_start_time:
                 mode_duration = now - self._mode_start_time
                 print(f"  [MODE] {self._active_mode} lasted {mode_duration:.0f}s")
@@ -103,8 +110,7 @@ class EventMarker:
         self._events.append(event)
         self._pending_after.append(event)
 
-        # Set flash text
-        self._flash_text = f"✓ {EVENT_DISPLAY.get(event_type, event_type.upper())}"
+        self._flash_text = f"{EVENT_DISPLAY.get(event_type, event_type.upper())}"
         self._flash_time = now
 
         print(f"  [EVENT] {event_type} at {event['timestamp']} "
@@ -113,22 +119,17 @@ class EventMarker:
         return True
 
     def update(self, current_engagement):
-        """
-        Called every frame to check pending events that need engagement_after.
-
-        Args:
-            current_engagement: Current engagement score.
-        """
+        """Called every frame to check pending events that need engagement_after."""
         now = time.time()
 
-        # Check pending events — record engagement_after 30 seconds later
         completed = []
         for event in self._pending_after:
             if now - event["time_recorded"] >= 30:
                 event["engagement_after"] = round(current_engagement, 1)
 
-                # Write to CSV
+                # Append to events.csv
                 self._writer.writerow({
+                    "session_id": self._session_id,
                     "timestamp": event["timestamp"],
                     "event_type": event["event_type"],
                     "engagement_before": event["engagement_before"],
@@ -137,7 +138,7 @@ class EventMarker:
                 self._csv_file.flush()
 
                 boost = event["engagement_after"] - event["engagement_before"]
-                print(f"  [EVENT] {event['event_type']} → "
+                print(f"  [EVENT] {event['event_type']} -> "
                       f"boost: {boost:+.1f}% "
                       f"(before: {event['engagement_before']:.0f}%, "
                       f"after: {event['engagement_after']:.0f}%)")
@@ -155,7 +156,7 @@ class EventMarker:
 
     @property
     def active_mode(self):
-        """Get current active mode (discussion/activity/break) or None if normal."""
+        """Get current active mode or None."""
         return self._active_mode
 
     @property
@@ -170,13 +171,12 @@ class EventMarker:
 
     def close(self):
         """Close the events CSV file."""
-        # Write any remaining pending events without engagement_after
         for event in self._pending_after:
             self._writer.writerow({
+                "session_id": self._session_id,
                 "timestamp": event["timestamp"],
                 "event_type": event["event_type"],
                 "engagement_before": event["engagement_before"],
                 "engagement_after": "N/A",
             })
-
         self._csv_file.close()

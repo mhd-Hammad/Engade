@@ -1,4 +1,4 @@
-"""Teacher minimal display — small window showing just engagement score and status."""
+"""Teacher minimal display — redesigned with dark purple theme, visual hierarchy."""
 
 import time
 
@@ -9,20 +9,23 @@ from config import CONFIG
 
 
 class TeacherDisplay:
-    """Minimal display window for teacher — shows engagement score and status only."""
+    """Minimal display window for teacher — large score, progress bar, compact layout."""
 
-    # Status levels
+    # Status levels (BGR colors for OpenCV)
     LEVELS = [
-        {"name": "EXCELLENT", "min": 80, "color": (0, 200, 0)},      # Green
-        {"name": "GOOD", "min": 60, "color": (0, 200, 200)},         # Yellow
-        {"name": "DECLINING", "min": 40, "color": (0, 140, 255)},    # Orange
-        {"name": "LOW", "min": 20, "color": (0, 0, 220)},            # Red
-        {"name": "CRITICAL", "min": 0, "color": (0, 0, 150)},        # Dark red
+        {"name": "EXCELLENT", "min": 80, "color": (129, 185, 16)},   # Teal/green
+        {"name": "GOOD", "min": 60, "color": (0, 200, 100)},         # Green
+        {"name": "DECLINING", "min": 40, "color": (11, 158, 245)},   # Amber
+        {"name": "LOW", "min": 20, "color": (68, 68, 239)},          # Red
+        {"name": "CRITICAL", "min": 0, "color": (86, 60, 139)},      # Purple
     ]
 
+    # Dark purple background
+    BG_COLOR = (53, 16, 26)  # #1A1035 in BGR
+
     WINDOW_NAME = "Engade - Teacher"
-    WIDTH = 300
-    HEIGHT = 270
+    WIDTH = 340
+    HEIGHT = 200
 
     def __init__(self):
         """Initialize teacher display."""
@@ -32,28 +35,16 @@ class TeacherDisplay:
         self._face_count = 0
         self._states_list = []
         self._event_counts = {}
+        self._session_start = time.time()
         self._frame = np.zeros((self.HEIGHT, self.WIDTH, 3), dtype=np.uint8)
 
-        # Create window
         cv2.namedWindow(self.WINDOW_NAME, cv2.WINDOW_NORMAL)
         cv2.resizeWindow(self.WINDOW_NAME, self.WIDTH, self.HEIGHT)
 
     def update(self, engagement_score, face_count=0, states_list=None, warning="", event_counts=None):
-        """
-        Update the teacher display.
-
-        Only redraws every 3 seconds to avoid distraction.
-
-        Args:
-            engagement_score: Float (0-100).
-            face_count: Number of faces detected.
-            states_list: List of state strings (for breakdown).
-            warning: Optional warning text to show.
-            event_counts: Dict of event type → count (e.g. {"question": 2, "activity": 1})
-        """
+        """Update the teacher display. Redraws every 3 seconds."""
         now = time.time()
 
-        # Only update every 3 seconds
         if now - self._last_update < CONFIG["TEACHER_DISPLAY_UPDATE"]:
             cv2.imshow(self.WINDOW_NAME, self._frame)
             return
@@ -69,62 +60,96 @@ class TeacherDisplay:
         cv2.imshow(self.WINDOW_NAME, self._frame)
 
     def _draw(self):
-        """Redraw the display frame."""
+        """Redraw the display frame with redesigned layout."""
         score = self._current_score
         level = self._get_level(score)
 
-        # Background — dark
-        self._frame[:] = (30, 30, 30)
+        # Dark purple background
+        self._frame[:] = self.BG_COLOR
 
-        # Large engagement number
-        score_text = f"{score:.0f}%"
-        cv2.putText(self._frame, score_text, (60, 80),
-                    cv2.FONT_HERSHEY_SIMPLEX, 2.2, level["color"], 4)
-
+        # --- ROW 1: Score + Status ---
         # Color dot
-        cv2.circle(self._frame, (30, 65), 15, level["color"], -1)
+        cv2.circle(self._frame, (25, 45), 8, level["color"], -1)
 
-        # Status word
-        cv2.putText(self._frame, level["name"], (80, 110),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, level["color"], 2)
+        # Large score number
+        score_text = f"{score:.0f}%"
+        if self._face_count == 0:
+            score_text = "--"
+        cv2.putText(self._frame, score_text, (42, 60),
+                    cv2.FONT_HERSHEY_SIMPLEX, 1.8, (255, 255, 255), 3)
 
-        # Face count
-        cv2.putText(self._frame, f"Faces: {self._face_count}", (10, 140),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (180, 180, 180), 1)
+        # Status word (smaller, next to score)
+        status_text = level["name"] if self._face_count > 0 else "Waiting..."
+        # Position status word after the score
+        score_width = cv2.getTextSize(score_text, cv2.FONT_HERSHEY_SIMPLEX, 1.8, 3)[0][0]
+        cv2.putText(self._frame, status_text, (50 + score_width, 50),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.55, level["color"], 2)
 
-        # State breakdown (compact)
-        if self._states_list:
-            engaged = sum(1 for s in self._states_list if s in ("attentive", "highly_engaged"))
-            distracted = sum(1 for s in self._states_list if s in ("distracted", "briefly_distracted"))
-            other = len(self._states_list) - engaged - distracted
+        # --- ROW 2: Progress bar ---
+        bar_y = 75
+        bar_x_start = 15
+        bar_x_end = self.WIDTH - 15
+        bar_width = bar_x_end - bar_x_start
+        fill_width = int((score / 100.0) * bar_width) if self._face_count > 0 else 0
 
-            breakdown = f"Engaged:{engaged} Distracted:{distracted} Other:{other}"
-            cv2.putText(self._frame, breakdown, (10, 160),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.4, (150, 150, 150), 1)
+        # Bar background
+        cv2.rectangle(self._frame, (bar_x_start, bar_y), (bar_x_end, bar_y + 6),
+                      (60, 40, 50), -1)
+        # Bar fill
+        if fill_width > 0:
+            cv2.rectangle(self._frame, (bar_x_start, bar_y), (bar_x_start + fill_width, bar_y + 6),
+                          level["color"], -1)
 
-        # Warning text (if any) — shows active mode or engagement warning
+        # --- ROW 3: Stats line ---
+        stats_y = 100
+        elapsed = time.time() - self._session_start
+        mins = int(elapsed // 60)
+        secs = int(elapsed % 60)
+
+        cv2.putText(self._frame, f"{self._face_count} faces", (15, stats_y),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.4, (180, 180, 200), 1)
+        cv2.putText(self._frame, f"Session {mins:02d}:{secs:02d}", (120, stats_y),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.4, (180, 180, 200), 1)
+        cv2.putText(self._frame, f"{self._fps:.0f} fps", (270, stats_y),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.4, (180, 180, 200), 1)
+
+        # --- ROW 4: Warning / Mode (pill badge style) ---
         if self._current_warning:
-            cv2.putText(self._frame, self._current_warning, (10, 185),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 150, 255), 1)
+            badge_y = 115
+            # Draw pill background
+            text_size = cv2.getTextSize(self._current_warning, cv2.FONT_HERSHEY_SIMPLEX, 0.38, 1)[0]
+            pill_w = text_size[0] + 16
+            cv2.rectangle(self._frame, (15, badge_y), (15 + pill_w, badge_y + 20),
+                          (80, 50, 60), -1)
+            cv2.putText(self._frame, self._current_warning, (23, badge_y + 14),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.38, (100, 200, 255), 1)
 
-        # Event counts (bottom)
-        if self._event_counts:
-            counts_parts = []
-            if self._event_counts.get("question", 0) > 0:
-                counts_parts.append(f"Q:{self._event_counts['question']}")
-            if self._event_counts.get("activity", 0) > 0:
-                counts_parts.append(f"Act:{self._event_counts['activity']}")
-            if self._event_counts.get("discussion", 0) > 0:
-                counts_parts.append(f"Disc:{self._event_counts['discussion']}")
+        # --- ROW 5: Event counts ---
+        event_y = 150
+        shortcuts = [
+            ("1 Question", self._event_counts.get("question", 0)),
+            ("2 Break", self._event_counts.get("break", 0)),
+            ("3 Discuss", self._event_counts.get("discussion", 0)),
+            ("4 Activity", self._event_counts.get("activity", 0)),
+            ("5 Resume", 0),
+        ]
 
-            if counts_parts:
-                counts_text = " | ".join(counts_parts)
-                cv2.putText(self._frame, counts_text, (10, 210),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.38, (150, 200, 150), 1)
+        x_pos = 10
+        for label, count in shortcuts:
+            display = f"{label}" if count == 0 else f"{label}({count})"
+            # Draw as small pill
+            text_size = cv2.getTextSize(display, cv2.FONT_HERSHEY_SIMPLEX, 0.3, 1)[0]
+            pill_w = text_size[0] + 10
+            cv2.rectangle(self._frame, (x_pos, event_y), (x_pos + pill_w, event_y + 16),
+                          (70, 45, 55), -1)
+            cv2.putText(self._frame, display, (x_pos + 5, event_y + 12),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.3, (200, 200, 220), 1)
+            x_pos += pill_w + 4
 
-        # Key hints (always visible at very bottom)
-        cv2.putText(self._frame, "1:Q 2:Break 3:Disc 4:Act 5:Resume",
-                    (10, 250), cv2.FONT_HERSHEY_SIMPLEX, 0.32, (100, 100, 100), 1)
+    @property
+    def _fps(self):
+        """Calculate approximate FPS from update interval."""
+        return 1.0 / CONFIG["TEACHER_DISPLAY_UPDATE"] if CONFIG["TEACHER_DISPLAY_UPDATE"] > 0 else 0
 
     def _get_level(self, score):
         """Get status level for a given score."""

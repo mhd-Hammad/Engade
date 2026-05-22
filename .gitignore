@@ -24,8 +24,12 @@ env/
 Thumbs.db
 desktop.ini
 
-# Data (keep sessions tracked, ignore large temp files)
+# Data (session CSVs — local only, not tracked in git)
 data/sessions/
+data/teachers/
+data/_teacher.json
+data/_classes.json
+data/_teachers_registry.json
 
 # Logs
 *.log
