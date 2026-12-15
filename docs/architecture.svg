@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 580" width="1020" height="580" role="img" aria-label="Engade system architecture">
+<title>Engade system architecture</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker></defs>
+<rect x="0.5" y="0.5" width="1019" height="579" rx="14" fill="#ffffff" stroke="#e2e8f0"/>
+<text x="30" y="38" font-size="20" fill="#0f172a" font-weight="bold" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Engade: system architecture</text>
+<text x="30" y="58" font-size="12" fill="#475569" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">One frame in, one engagement score out. Frames are processed one at a time and never stored.</text>
+<rect x="30" y="80" width="160" height="80" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+<text x="110.0" y="108" font-size="14" fill="#075985" font-weight="bold" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Camera</text>
+<text x="110.0" y="128" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">webcam / DroidCam / IP</text>
+<text x="110.0" y="145" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">core/camera.py</text>
+<rect x="230" y="80" width="160" height="80" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/>
+<text x="310.0" y="108" font-size="14" fill="#5b21b6" font-weight="bold" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Face landmarks</text>
+<text x="310.0" y="128" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">MediaPipe Landmarker</text>
+<text x="310.0" y="145" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">478 landmarks per face</text>
+<rect x="430" y="80" width="160" height="80" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+<text x="510.0" y="108" font-size="14" fill="#166534" font-weight="bold" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Measurements</text>
+<text x="510.0" y="128" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">EAR (eyes), head pose</text>
+<text x="510.0" y="145" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">(solvePnP), MAR (mouth)</text>
+<rect x="630" y="80" width="160" height="80" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+<text x="710.0" y="108" font-size="14" fill="#166534" font-weight="bold" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">State classifier</text>
+<text x="710.0" y="128" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">8 states + grace periods</text>
+<text x="710.0" y="145" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">attention_analyzer.py</text>
+<rect x="830" y="80" width="160" height="80" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+<text x="910.0" y="108" font-size="14" fill="#166534" font-weight="bold" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Engagement scorer</text>
+<text x="910.0" y="128" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">weighted state average</text>
+<text x="910.0" y="145" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">50-frame rolling mean</text>
+<line x1="190" y1="120" x2="230" y2="120" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<line x1="390" y1="120" x2="430" y2="120" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<line x1="590" y1="120" x2="630" y2="120" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<line x1="790" y1="120" x2="830" y2="120" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<rect x="30" y="200" width="960" height="150" rx="12" fill="#fffbeb" stroke="#d97706" stroke-dasharray="6 5" stroke-width="1.5"/>
+<text x="50" y="222" font-size="13" fill="#92400e" font-weight="bold" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Intelligence layer (features/)</text>
+<rect x="50" y="235" width="215" height="38" rx="8" fill="#fef3c7" stroke="#d97706"/>
+<text x="157.5" y="259" font-size="12" fill="#0f172a" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Note-taking detector</text>
+<rect x="280" y="235" width="215" height="38" rx="8" fill="#fef3c7" stroke="#d97706"/>
+<text x="387.5" y="259" font-size="12" fill="#0f172a" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Collective reactions</text>
+<rect x="510" y="235" width="215" height="38" rx="8" fill="#fef3c7" stroke="#d97706"/>
+<text x="617.5" y="259" font-size="12" fill="#0f172a" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Break detector</text>
+<rect x="740" y="235" width="215" height="38" rx="8" fill="#fef3c7" stroke="#d97706"/>
+<text x="847.5" y="259" font-size="12" fill="#0f172a" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Fatigue predictor (blink rate)</text>
+<rect x="50" y="287" width="215" height="38" rx="8" fill="#fef3c7" stroke="#d97706"/>
+<text x="157.5" y="311" font-size="12" fill="#0f172a" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Engagement decay model</text>
+<rect x="280" y="287" width="215" height="38" rx="8" fill="#fef3c7" stroke="#d97706"/>
+<text x="387.5" y="311" font-size="12" fill="#0f172a" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Contagion tracker</text>
+<rect x="510" y="287" width="215" height="38" rx="8" fill="#fef3c7" stroke="#d97706"/>
+<text x="617.5" y="311" font-size="12" fill="#0f172a" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Position tracker</text>
+<rect x="740" y="287" width="215" height="38" rx="8" fill="#fef3c7" stroke="#d97706"/>
+<text x="847.5" y="311" font-size="12" fill="#0f172a" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Event markers (keys 1-5)</text>
+<line x1="710" y1="160" x2="710" y2="200" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<line x1="910" y1="160" x2="910" y2="200" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<rect x="30" y="400" width="200" height="80" rx="10" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8"/>
+<text x="130.0" y="428" font-size="14" fill="#9f1239" font-weight="bold" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Live overlay</text>
+<text x="130.0" y="448" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">OpenCV window: boxes,</text>
+<text x="130.0" y="465" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">state labels, score bar</text>
+<line x1="130.0" y1="350" x2="130.0" y2="400" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<rect x="250" y="400" width="200" height="80" rx="10" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8"/>
+<text x="350.0" y="428" font-size="14" fill="#9f1239" font-weight="bold" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Teacher display</text>
+<text x="350.0" y="448" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">small window: score,</text>
+<text x="350.0" y="465" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">status, warnings</text>
+<line x1="350.0" y1="350" x2="350.0" y2="400" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<rect x="470" y="400" width="200" height="80" rx="10" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.8"/>
+<text x="570.0" y="428" font-size="14" fill="#115e59" font-weight="bold" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Session logger</text>
+<text x="570.0" y="448" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">CSV every 30 s, events CSV,</text>
+<text x="570.0" y="465" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">meta.json (data/)</text>
+<line x1="570.0" y1="350" x2="570.0" y2="400" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<rect x="730" y="400" width="260" height="80" rx="10" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.8"/>
+<text x="860.0" y="428" font-size="14" fill="#115e59" font-weight="bold" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">Streamlit dashboard</text>
+<text x="860.0" y="448" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">timeline, states, fatigue,</text>
+<text x="860.0" y="465" font-size="11" fill="#475569" font-weight="normal" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">methodology, recommendations</text>
+<line x1="860.0" y1="350" x2="860.0" y2="400" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<line x1="670" y1="440" x2="730" y2="440" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+<rect x="30" y="510" width="14" height="14" rx="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+<text x="50" y="521" font-size="11.5" fill="#475569" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Input</text>
+<rect x="97.0" y="510" width="14" height="14" rx="3" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
+<text x="117.0" y="521" font-size="11.5" fill="#475569" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Pre-trained AI model</text>
+<rect x="263.0" y="510" width="14" height="14" rx="3" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="283.0" y="521" font-size="11.5" fill="#475569" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Our core logic</text>
+<rect x="389.4" y="510" width="14" height="14" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="409.4" y="521" font-size="11.5" fill="#475569" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Intelligence features</text>
+<rect x="562.0" y="510" width="14" height="14" rx="3" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.5"/>
+<text x="582.0" y="521" font-size="11.5" fill="#475569" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Live output</text>
+<rect x="668.6" y="510" width="14" height="14" rx="3" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
+<text x="688.6" y="521" font-size="11.5" fill="#475569" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Data and dashboard</text>
+<text x="30" y="552" font-size="12" fill="#475569" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Runs entirely on the local machine. No video is saved, no student is identified, and only aggregate statistics are written to disk.</text>
+</svg>
