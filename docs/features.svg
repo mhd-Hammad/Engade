@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 990 600" width="990" height="600" role="img" aria-label="Engade features">
+<title>Engade features</title>
+<rect x="0.5" y="0.5" width="989" height="599" rx="14" fill="#ffffff" stroke="#e2e8f0"/>
+<text x="30" y="38" font-size="20" fill="#0f172a" font-weight="bold" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Engade: features at a glance</text>
+<text x="30" y="58" font-size="12" fill="#475569" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Engagement is estimated from observable physical signals, not from emotions.</text>
+<rect x="30" y="80" width="225" height="225" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+<text x="44" y="108" font-size="14" fill="#075985" font-weight="bold" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">8 attention states</text>
+<circle cx="50" cy="130" r="5" fill="#22c55e"/>
+<text x="62" y="134" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Attentive (1.0)</text>
+<circle cx="50" cy="151" r="5" fill="#15803d"/>
+<text x="62" y="155" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Highly engaged, 60 s+ (1.0)</text>
+<circle cx="50" cy="172" r="5" fill="#f97316"/>
+<text x="62" y="176" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Briefly distracted (0.5)</text>
+<circle cx="50" cy="193" r="5" fill="#ef4444"/>
+<text x="62" y="197" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Distracted (0.2)</text>
+<circle cx="50" cy="214" r="5" fill="#ca8a04"/>
+<text x="62" y="218" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Looking down, notes (0.7)</text>
+<circle cx="50" cy="235" r="5" fill="#c2410c"/>
+<text x="62" y="239" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Looking down, extended (0.2)</text>
+<circle cx="50" cy="256" r="5" fill="#a855f7"/>
+<text x="62" y="260" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Drowsy (0.0)</text>
+<circle cx="50" cy="277" r="5" fill="#14b8a6"/>
+<text x="62" y="281" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Yawning (0.1)</text>
+<rect x="265" y="80" width="225" height="225" rx="10" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.8"/>
+<text x="279" y="108" font-size="14" fill="#3730a3" font-weight="bold" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Grace periods</text>
+<text x="279" y="134" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Blink under 0.5 s: ignored</text>
+<text x="279" y="155" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Head turn under 2 s: ignored</text>
+<text x="279" y="176" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Look down under 10 s: kept</text>
+<text x="279" y="197" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Yawn under 2 s: ignored</text>
+<text x="279" y="218" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Eyes closed 3 s+: drowsy</text>
+<text x="279" y="239" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Turned away 5 s+: distracted</text>
+<text x="279" y="260" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif"></text>
+<text x="279" y="281" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Fewer false alarms.</text>
+<rect x="500" y="80" width="225" height="225" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+<text x="514" y="108" font-size="14" fill="#166534" font-weight="bold" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Notes vs. phone</text>
+<text x="514" y="134" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Head down, then up, then</text>
+<text x="514" y="155" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">down again (3+ moves in</text>
+<text x="514" y="176" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">30 s) counts as note-taking.</text>
+<text x="514" y="197" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif"></text>
+<text x="514" y="218" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Down over 30 s with no glance</text>
+<text x="514" y="239" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">up counts as extended</text>
+<text x="514" y="260" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">looking down.</text>
+<rect x="735" y="80" width="225" height="225" rx="10" fill="#cffafe" stroke="#0891b2" stroke-width="1.8"/>
+<text x="749" y="108" font-size="14" fill="#155e75" font-weight="bold" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Fair collective scoring</text>
+<text x="749" y="134" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">70%+ mouths open at once:</text>
+<text x="749" y="155" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">class reaction, no penalty.</text>
+<text x="749" y="176" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif"></text>
+<text x="749" y="197" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">70%+ heads turn together:</text>
+<text x="749" y="218" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">interruption, scoring paused.</text>
+<text x="749" y="239" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif"></text>
+<text x="749" y="260" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">0 faces for 30 s: break.</text>
+<rect x="30" y="325" width="225" height="225" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.8"/>
+<text x="44" y="353" font-size="14" fill="#5b21b6" font-weight="bold" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Fatigue prediction</text>
+<text x="44" y="379" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Counts blinks per minute.</text>
+<text x="44" y="400" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif"></text>
+<text x="44" y="421" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Above 25/min: fatigue</text>
+<text x="44" y="442" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">building warning.</text>
+<text x="44" y="463" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Above 30/min: engagement</text>
+<text x="44" y="484" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">drop likely within 5 min.</text>
+<rect x="265" y="325" width="225" height="225" rx="10" fill="#ffedd5" stroke="#ea580c" stroke-width="1.8"/>
+<text x="279" y="353" font-size="14" fill="#9a3412" font-weight="bold" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Engagement decay</text>
+<text x="279" y="379" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Linear fit over the last</text>
+<text x="279" y="400" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">3 minutes of scores.</text>
+<text x="279" y="421" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif"></text>
+<text x="279" y="442" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Falling over 2%/min:</text>
+<text x="279" y="463" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">attention fading.</text>
+<text x="279" y="484" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Falling over 5%/min:</text>
+<text x="279" y="505" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">fading rapidly.</text>
+<rect x="500" y="325" width="225" height="225" rx="10" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8"/>
+<text x="514" y="353" font-size="14" fill="#9f1239" font-weight="bold" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Contagion tracking</text>
+<text x="514" y="379" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Face A gets distracted.</text>
+<text x="514" y="400" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Neighbour B follows within</text>
+<text x="514" y="421" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">30 s: logged as a contagion</text>
+<text x="514" y="442" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">event.</text>
+<text x="514" y="463" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif"></text>
+<text x="514" y="484" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Shows which seats are</text>
+<text x="514" y="505" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">susceptible.</text>
+<rect x="735" y="325" width="225" height="225" rx="10" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.8"/>
+<text x="749" y="353" font-size="14" fill="#115e59" font-weight="bold" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Teacher event markers</text>
+<text x="749" y="379" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">1 Question · 2 Break</text>
+<text x="749" y="400" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">3 Discussion · 4 Activity</text>
+<text x="749" y="421" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">5 Resume lecture</text>
+<text x="749" y="442" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif"></text>
+<text x="749" y="463" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">Engagement is compared</text>
+<text x="749" y="484" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">before and 30 s after each</text>
+<text x="749" y="505" font-size="11.5" fill="#0f172a" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">event: what works?</text>
+<text x="30" y="575" font-size="12" fill="#475569" font-weight="normal" text-anchor="start" font-family="Segoe UI, Helvetica, Arial, sans-serif">All thresholds live in config.py. Dashboard: timeline, state mix, fatigue, half-session, recommendations.</text>
+</svg>
